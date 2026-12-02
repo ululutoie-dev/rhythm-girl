@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>RHYTHM GIRL 0.3.2</title>
+<title>RHYTHM GIRL 0.3.3</title>
 <style>
 :root{color-scheme:dark;--bg:#16181b;--pn:#23272c;--g:#39ff14;--tx:#e9f5e9;--mu:#8a948a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -62,6 +62,7 @@ select:disabled{opacity:.45}
 <label>モード<select id="mode"><option value="stage">ステージ</option><option value="free">自由練習</option></select></label>
 <label>LEVEL（解放済み）<select id="lvsel"></select></label>
 <label>判定対象の拍<select id="jd"><option value="all">全拍</option><option value="1">1拍目</option><option value="2">2拍目</option><option value="3">3拍目</option><option value="4">4拍目</option><option value="13">1・3拍目</option><option value="24">2・4拍目</option></select></label>
+<label>MISS後のガイドクリック<select id="as"><option value="1">オン（4拍）</option><option value="0">オフ</option></select></label>
 <label>ダンス<select id="dance"><option value="step">ステップ</option><option value="tilt">傾き（旧）</option></select></label>
 <label>PERFECT ±<span id="pv">50</span>ms<input type="range" id="pf" min="10" max="120" value="50"></label>
 <label>GOOD ±<span id="gv">150</span>ms（超えるとMISS）<input type="range" id="gd" min="30" max="300" value="150"></label>
@@ -84,10 +85,10 @@ const LEVELS=[
 const SETS={'1':[0],'2':[1],'3':[2],'4':[3],'13':[0,2],'24':[1,3],all:[0,1,2,3],none:[]};
 const CN={all:'全拍','1':'1拍目のみ','2':'2拍目のみ','3':'3拍目のみ','4':'4拍目のみ','13':'1・3拍目','24':'2・4拍目',none:'なし'};
 const CFG={sprite:(costume,pose,face)=>null}; // 自作ドット絵: Imageを返せば差し替え
-const S={bpm:120,run:false,perfect:50,good:150,sens:50,lat:0,mask:40,click:'all',judge:'all',mode:'stage',dance:'step'};
+const S={bpm:120,run:false,perfect:50,good:150,sens:50,lat:0,mask:40,click:'all',judge:'all',mode:'stage',dance:'step',assist:true};
 const $=id=>document.getElementById(id);
 const NL=LEVELS.length;
-let ac,an,mic=null,beats=[],clicks=[],nextT=0,idx=0,streak=0,level=1,unlocked=1,fin=false,leak=0,cheer=false;
+let assistN=0,ac,an,mic=null,beats=[],clicks=[],nextT=0,idx=0,streak=0,level=1,unlocked=1,fin=false,leak=0,cheer=false;
 let face='idle',faceUntil=0,prev=0,lastOn=-1,rms=0,sch;
 const D={s:0,hs:0,beat:0,ph:0}; // ダンス状態: s=左右位置(-1..1), hs=遅れて追従する髪・衣装用
 try{unlocked=Math.min(NL,Math.max(1,+localStorage.getItem('rg_unlocked')||1));fin=localStorage.getItem('rg_final')==='1'}catch(e){}
@@ -103,6 +104,7 @@ $('m').onclick=()=>setBpm(S.bpm-1);$('p').onclick=()=>setBpm(S.bpm+1);
 $('gear').onclick=()=>$('set').classList.toggle('open');
 $('clk').onchange=e=>{S.click=e.target.value;hud()};$('jd').onchange=e=>{S.judge=e.target.value;hud()};
 $('dance').onchange=e=>S.dance=e.target.value;
+$('as').onchange=e=>S.assist=e.target.value==='1';
 [['pf','perfect','pv'],['gd','good','gv'],['sn','sens','sv'],['lt','lat','lv2'],['xc','mask','xv']].forEach(([i,k,o])=>{$(i).oninput=e=>{S[k]=+e.target.value;$(o).textContent=S[k];hud()}});
 $('go').onclick=()=>S.run?stop():start();
 $('mode').onchange=e=>{S.mode=e.target.value;stop();lock();if(S.mode==='stage')applyLevel();else hud()};
@@ -132,7 +134,9 @@ function schedule(){
   while(nextT<ac.currentTime+.12){
     const b=idx%4,count=idx<4;
     beats.push({t:nextT,b,count,hit:false});
-    if(count||SETS[S.click].includes(b)){click(nextT,b===0);clicks.push({t:nextT,count})}
+    const guide=!count&&assistN>0;            // MISS後の復帰ガイド: 数拍だけクリックを復活
+    if(guide)assistN--;
+    if(count||guide||SETS[S.click].includes(b)){click(nextT,b===0);clicks.push({t:nextT,count})}
     nextT+=60/S.bpm;idx++;           // BPM変更は次拍から反映（各拍の時刻は確定値を保持）
   }
   const lim=ac.currentTime-3;beats=beats.filter(x=>x.t>lim);clicks=clicks.filter(x=>x.t>lim);
@@ -146,7 +150,7 @@ async function start(){
     const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(st).connect(an);mic=new Float32Array(an.fftSize);
   }catch(e){dbg('マイク使用不可（'+e.name+'）。HTTPSで開き、マイクを許可してください')}}
-  beats=[];clicks=[];idx=0;leak=0;nf=null;prev=prev2=0;lastOn=-1;nextT=ac.currentTime+.15;streak=0;hud();
+  beats=[];clicks=[];idx=0;leak=0;assistN=0;nf=null;prev=prev2=0;lastOn=-1;nextT=ac.currentTime+.15;streak=0;hud();
   S.run=true;$('go').textContent='STOP';$('go').classList.add('run');
   schedule();sch=setInterval(schedule,25);
 }
@@ -156,7 +160,7 @@ function stop(){S.run=false;clearInterval(sch);$('go').textContent='START';$('go
 function show(txt,col,ms){const j=$('judge');j.textContent=txt;j.style.color=col;$('ms').textContent=ms||'';clearTimeout(show.t);show.t=setTimeout(()=>j.textContent='',600)}
 function result(kind,d){
   const now=ac.currentTime;
-  if(kind==='MISS'){streak=0;face='miss';faceUntil=now+.6;show('MISS','#ff6b6b',d==null?'未入力':(d>0?'+':'')+Math.round(d*1000)+'ms')}
+  if(kind==='MISS'){streak=0;if(S.assist)assistN=4;face='miss';faceUntil=now+.6;show('MISS','#ff6b6b',d==null?'未入力':(d>0?'+':'')+Math.round(d*1000)+'ms')}
   else{streak++;face=kind==='PERFECT'?'perfect':'good';faceUntil=now+.5;show(kind,kind==='PERFECT'?'#39ff14':'#ffd54a',(d>0?'+':'')+Math.round(d*1000)+'ms')}
   if(S.mode==='stage'&&streak>=LEVELS[level-1].goal){clearStage();return}
   hud();
@@ -233,15 +237,25 @@ function leg(o,x,l){
   else{R('#ffffff',x-1,52-l,4,4);R('#ff9a3c',x-1,55-l,4,1)}
 }
 function drawGirl(){
-  const o=OUT[costumeIdx(unlocked)],skin='#ffd9c0',hair='#f08a24',ink='#3a2a2a',red='#c2334d';
+  const o=OUT[costumeIdx(unlocked)],skin='#ffd9c0',H='#f08a24',HL='#ffb255',HD='#c4601a',ink='#3a2a2a',red='#c2334d';
   const pz=(DANCES[S.dance]||DANCES.step)(),lag=D.s-D.hs,now=performance.now();
   const hop=cheer?-Math.round(Math.abs(Math.sin(now/130))*3):0;
   cx.setTransform(4,0,0,4,0,0);cx.clearRect(0,0,40,60);
   cx.save();cx.translate(20+pz.ox,56+hop);cx.rotate(pz.rot);cx.translate(-20,-56);
   const hx=Math.round(-lag*5),sx=Math.round(-lag*3);   // 髪・スカートの遅れ揺れ
-  R(hair,11,5,18,15);R(hair,11+hx,20,18,10);           // 後ろ髪
-  R(skin,15,9,10,10);                                  // 顔
-  R(hair,14,6,12,4);R(hair,13,9,2,8);R(hair,25,9,2,8); // 前髪・サイド
+  // 髪: 3色（ハイライト/ベース/影）で立体感。後ろ髪は毛先が波打ち、揺れに追従
+  R(HD,11,6,18,16);R(HD,11+hx,22,18,8);                       // 後ろ髪（影色）
+  R(H,12,8,16,14);R(H,12+hx,22,16,6);                          // 後ろ髪（ベース）
+  R(HD,11+hx,30,5,3);R(HD,18+hx,30,5,2);R(HD,24+hx,30,5,3);   // 毛先の波
+  R(H,12+hx,28,4,3);R(H,19+hx,28,4,2);R(H,25+hx,28,3,3);
+  R(skin,15,9,10,10);R('#f4c4a8',15,18,10,1);R(skin,18,19,4,2); // 顔・あご影・首
+  R(H,14,4,12,1);R(H,12,5,16,1);R(H,11,6,18,3);                // 頭頂部の丸み
+  R(HL,16,5,5,1);R(HL,13,6,3,1);R(HL,22,6,4,1);R(HL,14,7,2,1); // つやのハイライト
+  R(H,14,9,5,2);R(H,21,9,5,2);R(H,19,9,2,1);R(HD,14,11,3,1);R(HD,22,11,3,1); // 分け目の前髪＋影
+  R('#f0c3a6',17,10,4,1);                                       // 前髪の影が落ちるおでこ
+  R(H,13,9,2,12);R(HL,13,11,1,5);R(H,13+hx,21,2,4);R(HD,13+hx,24,2,1);       // 左のサイド（長め）
+  R(H,25,9,2,12);R(HD,26,12,1,8);R(H,25+hx,21,2,4);R(HD,25+hx,24,2,1);       // 右のサイド
+  R('#7a5cd6',24,7,2,2);R('#ffffff',24,7,1,1);                  // 髪留め（瞳と同じ紫）
   const lx=16+(pz.spread?Math.round(Math.min(0,D.s)*2.5):0),rx=21+(pz.spread?Math.round(Math.max(0,D.s)*2.5):0);
   leg(o,lx,pz.liftL);leg(o,rx,pz.liftR);
   // 衣装
