@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>RHYTHM GIRL 0.3.1</title>
+<title>RHYTHM GIRL 0.3.2</title>
 <style>
 :root{color-scheme:dark;--bg:#16181b;--pn:#23272c;--g:#39ff14;--tx:#e9f5e9;--mu:#8a948a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -93,7 +93,7 @@ const D={s:0,hs:0,beat:0,ph:0}; // ダンス状態: s=左右位置(-1..1), hs=�
 try{unlocked=Math.min(NL,Math.max(1,+localStorage.getItem('rg_unlocked')||1));fin=localStorage.getItem('rg_final')==='1'}catch(e){}
 level=unlocked;
 function save(){try{localStorage.setItem('rg_unlocked',unlocked);localStorage.setItem('rg_final',fin?'1':'0')}catch(e){}}
-const costumeIdx=u=>u<=5?0:u-5; // LV1〜5=初期衣装 / LV6解放=衣装1 / LV7解放=衣装2
+const costumeIdx=u=>u-1; // 解放済み最高LEVEL＝衣装（クリアで変化、MISSでは戻らない）
 const dots=[...document.querySelectorAll('.dot')];
 const dbg=t=>$('dbg').textContent=t;
 
@@ -146,7 +146,7 @@ async function start(){
     const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(st).connect(an);mic=new Float32Array(an.fftSize);
   }catch(e){dbg('マイク使用不可（'+e.name+'）。HTTPSで開き、マイクを許可してください')}}
-  beats=[];clicks=[];idx=0;leak=0;nextT=ac.currentTime+.15;streak=0;hud();
+  beats=[];clicks=[];idx=0;leak=0;nf=null;prev=prev2=0;lastOn=-1;nextT=ac.currentTime+.15;streak=0;hud();
   S.run=true;$('go').textContent='STOP';$('go').classList.add('run');
   schedule();sch=setInterval(schedule,25);
 }
@@ -189,16 +189,20 @@ function onset(t){
   best.hit=true;const a=Math.abs(bd)*1000;
   result(a>S.good?'MISS':a<=Math.min(S.perfect,S.good)?'PERFECT':'GOOD',bd);
 }
+let nf=null,prev2=0;
 function pollMic(now){
   if(!an)return;
   an.getFloatTimeDomainData(mic);let s=0;for(const v of mic)s+=v*v;rms=Math.sqrt(s/mic.length);
-  const thr=.4/(1+S.sens/10);
+  // ノイズ床を自動追従。検出ゲートは「ノイズ床×係数」なので、音量が下がっても（AGCや弱い打音）判定が止まらない
+  if(nf===null)nf=Math.max(.0005,rms);
+  if(rms<nf)nf+=(rms-nf)*.1;else if(rms<nf*2.5)nf+=(rms-nf)*.02;else nf=nf*1.0002+1e-7; // 演奏音ではノイズ床は上がらない
+  const thr=Math.min(.15,Math.max(.003,nf*(2+(100-S.sens)/10))),ref=Math.min(prev,prev2);
   // 立ち上がり検出＋120msの不応期で、余韻の重複検出を防止
-  if(rms>thr&&rms>prev*1.6+.002&&now-lastOn>.12){
+  if(rms>thr&&rms>ref*1.6+.002&&now-lastOn>.12){
     const t=now-.012-S.lat/1000;lastOn=now;onset(t);
-    if(!/除外|漏れ|拍から/.test($('dbg').textContent))dbg('アタック rms='+rms.toFixed(3)+' thr='+thr.toFixed(3));
+    if(!/除外|漏れ|拍から/.test($('dbg').textContent))dbg('アタック rms='+rms.toFixed(3)+' gate='+thr.toFixed(3));
   }
-  prev=rms;
+  prev2=prev;prev=rms;
   $('bar').style.width=Math.min(100,rms*400)+'%';$('thr').style.left=Math.min(100,thr*400)+'%';
 }
 
@@ -213,9 +217,13 @@ const DANCES={
 // ===== 描画（仮ドット絵）=====
 const cv=$('cv'),cx=cv.getContext('2d');
 const OUT=[
- {kind:'skirt',top:'#f4f1ff',jk:'#ffffff',jk2:'#ff9a3c',bot:'#3a3548',orange:0},              // LV1〜5 初期衣装
- {kind:'sport',top:'#ffffff',bot:'#ffffff',acc:'#ff9a3c',orange:1},                           // LV6 白基調のシンプルなセット
- {kind:'dance',top:'#ff9a3c',sleeve:'#ff9a3c',trim:'#ffffff',bot:'#2c2f5a',warm:'#ffffff',orange:1}]; // LV7 最終ダンスウェア
+ {kind:'skirt',top:'#f4f1ff',jk:'#ffffff',jk2:'#ff9a3c',bot:'#3a3548',orange:0},   // LV1 初期ファンタジー衣装
+ {kind:'skirt',top:'#f4f1ff',bot:'#3a3548',orange:0},                              // LV2 上着を外した衣装
+ {kind:'skirt',top:'#ff9a3c',bot:'#4a3f7a',orange:0},                              // LV3 別のトップスとスカート
+ {kind:'skirt',top:'#4fc3f7',bot:'#263248',orange:0},                              // LV4
+ {kind:'dress',top:'#ffd54a',bot:'#ffd54a',orange:0},                              // LV5
+ {kind:'sport',top:'#ffffff',bot:'#ffffff',acc:'#ff9a3c',orange:1},                // LV6 白基調のスポーツ風セット
+ {kind:'dance',top:'#ff9a3c',sleeve:'#ff9a3c',trim:'#ffffff',bot:'#2c2f5a',warm:'#ffffff',orange:1}]; // LV7 ダンスウェア
 function R(c,x,y,w,h){cx.fillStyle=c;cx.fillRect(Math.round(x),Math.round(y),w,h)}
 function leg(o,x,l){
   const skin='#ffd9c0';
@@ -238,6 +246,7 @@ function drawGirl(){
   leg(o,lx,pz.liftL);leg(o,rx,pz.liftR);
   // 衣装
   if(o.kind==='skirt'){R(o.top,16,20,8,10);R(o.bot,14,29,12,4);R(o.bot,14+sx,33,12,5)}
+  else if(o.kind==='dress'){R(o.top,16,20,8,10);R(o.bot,15,20,10,14);R(o.bot,14+sx,34,12,5)}
   else if(o.kind==='sport'){R(o.top,16,20,8,5);R(skin,16,25,8,4);R(o.bot,15,29,10,5);R(o.acc,15,29,10,1);R(o.acc,16,24,8,1)}
   else{R(o.top,16,20,8,9);R(o.trim,16,24,8,1);R(o.bot,15,28,10,6);R(o.trim,15,28,10,1);R(o.bot,15+sx,34,10,1)}
   // 腕
