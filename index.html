@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>RHYTHM GIRL 0.3.3</title>
+<title>RHYTHM GIRL 0.3.5</title>
 <style>
 :root{color-scheme:dark;--bg:#16181b;--pn:#23272c;--g:#39ff14;--tx:#e9f5e9;--mu:#8a948a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -48,7 +48,7 @@ select:disabled{opacity:.45}
 #dbg{font-size:12px;color:var(--mu);font-family:ui-monospace,monospace;min-height:32px}
 </style></head><body><div id="app">
 <header><h1>RHYTHM GIRL</h1><span class="bpmv">BPM <b id="bpmH">120</b></span><button id="gear">設定</button></header>
-<div id="stage"><div id="wrap"><canvas id="cv" width="160" height="240"></canvas><div id="judge"></div><div id="lv">LEVEL 1</div>
+<div id="stage"><div id="wrap"><canvas id="cv" width="320" height="480"></canvas><div id="judge"></div><div id="lv">LEVEL 1</div>
 <div id="ov"><div id="ovt"></div><div id="ovs"></div><button id="next">次へ</button></div></div></div>
 <div id="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
 <div id="info"><div><div class="lab">連続成功</div><div id="streakbox"><span id="streak">0</span><span id="goalw"> / <span id="goal">8</span></span></div></div><div id="ms">&nbsp;</div></div>
@@ -226,12 +226,15 @@ const OUT=[
  {kind:'skirt',top:'#ff9a3c',bot:'#4a3f7a',orange:0},                              // LV3 別のトップスとスカート
  {kind:'skirt',top:'#4fc3f7',bot:'#263248',orange:0},                              // LV4
  {kind:'dress',top:'#ffd54a',bot:'#ffd54a',orange:0},                              // LV5
- {kind:'sport',top:'#ffffff',bot:'#ffffff',acc:'#ff9a3c',orange:1},                // LV6 白基調のスポーツ風セット
- {kind:'dance',top:'#ff9a3c',sleeve:'#ff9a3c',trim:'#ffffff',bot:'#2c2f5a',warm:'#ffffff',orange:1}]; // LV7 ダンスウェア
-function R(c,x,y,w,h){cx.fillStyle=c;cx.fillRect(Math.round(x),Math.round(y),w,h)}
+ {kind:'sport',top:'#ffffff',bot:'#ffffff',acc:'#ff9a3c',orange:1},                // LV6 白基調のスポーツトップ＋ショートパンツ（肩・腕・お腹・脚を出す）
+ {kind:'dance',top:'#ff9a3c',trim:'#ffffff',bot:'#2c2f5a',band:'#ff9a3c',orange:1}]; // LV7 ホルターのクロップトップ＋ミニスカートのダンス衣装
+// 0.3.5: 描画解像度を2倍に。旧座標を2倍へ拡大し、追加ディテールは1px単位で描く。
+function R(c,x,y,w,h){cx.fillStyle=c;cx.fillRect(Math.round(x*2),Math.round(y*2),Math.max(1,Math.round(w*2)),Math.max(1,Math.round(h*2)))}
+function Q(c,x,y,w=1,h=1){cx.fillStyle=c;cx.fillRect(Math.round(x),Math.round(y),w,h)}
 function leg(o,x,l){
   const skin='#ffd9c0';
-  R(skin,x,38-l,3,14);
+  const t=(o.kind==='sport'||o.kind==='dance')?32:38; // 丈の短い衣装では太ももを上から描く
+  R(skin,x,t-l,3,52-t);
   if(o.warm)R(o.warm,x,44-l,3,5);
   if(o.orange){R('#ff9a3c',x-1,52-l,4,3);R('#ffffff',x-1,55-l,4,1)}
   else{R('#ffffff',x-1,52-l,4,4);R('#ff9a3c',x-1,55-l,4,1)}
@@ -240,8 +243,8 @@ function drawGirl(){
   const o=OUT[costumeIdx(unlocked)],skin='#ffd9c0',H='#f08a24',HL='#ffb255',HD='#c4601a',ink='#3a2a2a',red='#c2334d';
   const pz=(DANCES[S.dance]||DANCES.step)(),lag=D.s-D.hs,now=performance.now();
   const hop=cheer?-Math.round(Math.abs(Math.sin(now/130))*3):0;
-  cx.setTransform(4,0,0,4,0,0);cx.clearRect(0,0,40,60);
-  cx.save();cx.translate(20+pz.ox,56+hop);cx.rotate(pz.rot);cx.translate(-20,-56);
+  cx.setTransform(4,0,0,4,0,0);cx.clearRect(0,0,80,120);
+  cx.save();cx.translate(40+pz.ox*2,112+hop*2);cx.rotate(pz.rot);cx.translate(-40,-112);
   const hx=Math.round(-lag*5),sx=Math.round(-lag*3);   // 髪・スカートの遅れ揺れ
   // 髪: 3色（ハイライト/ベース/影）で立体感。後ろ髪は毛先が波打ち、揺れに追従
   R(HD,11,6,18,16);R(HD,11+hx,22,18,8);                       // 後ろ髪（影色）
@@ -261,12 +264,12 @@ function drawGirl(){
   // 衣装
   if(o.kind==='skirt'){R(o.top,16,20,8,10);R(o.bot,14,29,12,4);R(o.bot,14+sx,33,12,5)}
   else if(o.kind==='dress'){R(o.top,16,20,8,10);R(o.bot,15,20,10,14);R(o.bot,14+sx,34,12,5)}
-  else if(o.kind==='sport'){R(o.top,16,20,8,5);R(skin,16,25,8,4);R(o.bot,15,29,10,5);R(o.acc,15,29,10,1);R(o.acc,16,24,8,1)}
-  else{R(o.top,16,20,8,9);R(o.trim,16,24,8,1);R(o.bot,15,28,10,6);R(o.trim,15,28,10,1);R(o.bot,15+sx,34,10,1)}
+  else if(o.kind==='sport'){R(skin,16,20,8,9);R(o.top,16,20,8,4);R(o.acc,16,23,8,1);R(o.bot,15,30,10,3);R(o.acc,15,30,10,1)}
+  else{R(skin,16,20,8,9);R(o.top,17,20,6,3);R(o.trim,17,22,6,1);R(o.top,19,19,2,1);R(o.bot,14,30,12,2);R(o.top,14+sx,32,12,1)}
   // 腕
   const arm=o.jk||o.sleeve||skin;
   if(cheer){R(arm,12,12,3,9);R(arm,25,12,3,9);R(skin,12,10,3,3);R(skin,25,10,3,3)}
-  else{R(arm,13,21,3,10);R(arm,24,21,3,10);R(skin,13,31,3,3);R(skin,24,31,3,3)}
+  else{R(arm,13,21,3,10);R(arm,24,21,3,10);R(skin,13,31,3,3);R(skin,24,31,3,3);if(o.band){R(o.band,13,30,3,1);R(o.band,24,30,3,1)}}
   if(o.jk){R(o.jk,15,20,2,10);R(o.jk,23,20,2,10);R(o.jk2,15,27,2,2)}
   // 表情
   const f=face,ey='#7a5cd6';
@@ -282,6 +285,31 @@ function drawGirl(){
     const k=Math.floor(now/200)%2;
     [[6,10],[33,14],[8,32],[32,34],[20,1]].forEach(([x,y],i)=>{const c=(i+k)%2?'#ffd54a':'#ffffff';R(c,x,y,1,3);R(c,x-1,y+1,3,1)});
   }
+  // --- 追加ディテール（高解像度側の1px単位。衣装の形や判定には影響しない） ---
+  // 髪の細いハイライトと毛束
+  Q('#ffc06b',29,15,2,8); Q('#ffc06b',27,9,5,1); Q('#d87529',23,44,2,7);
+  Q('#d87529',51,45,2,6); Q('#ffc06b',53,23,1,12); Q('#ffc06b',25,29,1,7);
+  // 顔：瞳のハイライト、まつ毛、頬の色味
+  if(f!=='miss'){
+    Q('#ffffff',33,22,2,2); Q('#ffffff',45,22,2,2);
+    Q('#4b347e',31,25,1,2); Q('#4b347e',47,25,1,2);
+  }
+  Q('#f3a4a0',31,31,3,1); Q('#f3a4a0',46,31,3,1);
+  Q('#eaa98d',37,35,6,1);
+  // 首元・衣装の縫い目と控えめな陰影
+  Q('#e8bca7',36,39,8,1);
+  if(o.kind==='skirt'||o.kind==='dress'){
+    Q('#ffffff',34,43,1,7); Q('#d9d3ef',46,43,1,7);
+    Q('#ffffff',29,68,2,1); Q('#ffffff',49,68,2,1);
+    Q('#b9b2d0',31,72,1,4); Q('#b9b2d0',48,72,1,4);
+  } else {
+    Q('#ffffff',34,43,1,5); Q('#e8e8f4',45,43,1,5);
+    Q('#ffffff',33,59,14,1); Q('#d6d8e8',33,60,14,1);
+    Q('#ffffff',29,63,2,2); Q('#ffffff',49,63,2,2);
+  }
+  // 靴の縁・ソールのアクセント
+  Q('#ffffff',31,109,8,1); Q('#ffffff',43,109,8,1);
+  Q('#ffbd72',32,114,6,1); Q('#ffbd72',44,114,6,1);
   cx.restore();
 }
 function frame(){requestAnimationFrame(frame);try{tick()}catch(e){dbg('エラー: '+e.message)}} // 例外が出ても描画・判定ループを止めない
@@ -306,7 +334,7 @@ function tick(){
   D.hs+=(D.s-D.hs)*.12;
   if(face!=='idle'&&now>faceUntil)face='idle';
   const im=CFG.sprite(costumeIdx(unlocked),D.s<-.3?'left':D.s>.3?'right':'center',face);
-  if(im){cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,160,240);cx.drawImage(im,0,0,160,240)}else drawGirl();
+  if(im){cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,160,240);cx.drawImage(im,0,0,320,480)}else drawGirl();
 }
 fillLv();lock();applyLevel();frame();
 </script></body></html>
