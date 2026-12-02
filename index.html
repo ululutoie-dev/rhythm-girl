@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>RHYTHM GIRL 0.3</title>
+<title>RHYTHM GIRL 0.3.1</title>
 <style>
 :root{color-scheme:dark;--bg:#16181b;--pn:#23272c;--g:#39ff14;--tx:#e9f5e9;--mu:#8a948a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -183,9 +183,11 @@ function onset(t){
   }
   const js=SETS[S.judge];let best=null,bd=9;
   for(const x of beats){if(x.count||x.hit||!js.includes(x.b))continue;const d=t-x.t;if(Math.abs(d)<Math.abs(bd)){bd=d;best=x}}
-  if(!best||Math.abs(bd)>S.good/1000){dbg('判定幅の外のアタック（拍の判定はMISSとして処理）');return}
-  best.hit=true;
-  result(Math.abs(bd)*1000<=Math.min(S.perfect,S.good)?'PERFECT':'GOOD',bd);
+  // 判定幅の外でも、拍の近く(最大±250ms)ならMISSとして即フィードバック（無反応にしない）
+  const win=Math.max(S.good/1000,Math.min(.25,30/S.bpm));
+  if(!best||Math.abs(bd)>win){dbg('拍から遠いアタックは無視');return}
+  best.hit=true;const a=Math.abs(bd)*1000;
+  result(a>S.good?'MISS':a<=Math.min(S.perfect,S.good)?'PERFECT':'GOOD',bd);
 }
 function pollMic(now){
   if(!an)return;
@@ -194,7 +196,7 @@ function pollMic(now){
   // 立ち上がり検出＋120msの不応期で、余韻の重複検出を防止
   if(rms>thr&&rms>prev*1.6+.002&&now-lastOn>.12){
     const t=now-.012-S.lat/1000;lastOn=now;onset(t);
-    if(!/除外|漏れ|判定幅/.test($('dbg').textContent))dbg('アタック rms='+rms.toFixed(3)+' thr='+thr.toFixed(3));
+    if(!/除外|漏れ|拍から/.test($('dbg').textContent))dbg('アタック rms='+rms.toFixed(3)+' thr='+thr.toFixed(3));
   }
   prev=rms;
   $('bar').style.width=Math.min(100,rms*400)+'%';$('thr').style.left=Math.min(100,thr*400)+'%';
@@ -259,9 +261,11 @@ function drawGirl(){
   }
   cx.restore();
 }
-function frame(){
+function frame(){requestAnimationFrame(frame);try{tick()}catch(e){dbg('エラー: '+e.message)}} // 例外が出ても描画・判定ループを止めない
+function tick(){
   const now=ac?ac.currentTime:0;
   if(ac&&S.run){
+    if(ac.state!=='running')ac.resume().catch(()=>{}); // iOSの中断からの復帰
     pollMic(now);
     let cur=null;for(const x of beats){if(x.t<=now)cur=x}
     // 視覚メトロノームは、クリックの有無に関係なく全拍で発光
@@ -280,7 +284,6 @@ function frame(){
   if(face!=='idle'&&now>faceUntil)face='idle';
   const im=CFG.sprite(costumeIdx(unlocked),D.s<-.3?'left':D.s>.3?'right':'center',face);
   if(im){cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,160,240);cx.drawImage(im,0,0,160,240)}else drawGirl();
-  requestAnimationFrame(frame);
 }
 fillLv();lock();applyLevel();frame();
 </script></body></html>
