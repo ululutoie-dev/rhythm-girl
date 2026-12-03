@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>RHYTHM GIRL 0.4.7</title>
+<title>RHYTHM GIRL 0.4.8</title>
 <style>
 :root{color-scheme:dark;--bg:#000;--pn:#1c1f23;--g:#39ff14;--tx:#e9f5e9;--mu:#8a948a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -37,7 +37,16 @@ select:disabled,button:disabled{opacity:.4}
 .slot{display:flex;flex-direction:column;justify-content:center;min-width:0}.slot.r{align-items:flex-end;text-align:right}
 .lab{font-size:11px;color:var(--mu)}
 #streakbox{font-size:30px;font-weight:800;line-height:1.05;color:var(--tx)}#goalw{font-size:17px;color:var(--mu);font-weight:600}
-#ms{font-size:13px;color:var(--mu);min-height:16px}
+/* 0.4.8 ±ms表示ON/OFFボタン（旧#ms領域）。高さ16pxで旧表示と同じ占有=FREEでもレイアウトを動かさない。タップ範囲だけ疑似要素で拡大 */
+#msbtn{position:relative;height:16px;padding:0 8px;font-size:11px;line-height:14px;letter-spacing:.04em;white-space:nowrap;border-radius:8px;color:#6b737a;border-color:#2a2f35;background:#15181b}
+#msbtn::after{content:"";position:absolute;inset:-12px -8px}
+#msbtn.sel{color:var(--g);border-color:var(--g);background:rgba(57,255,20,.08)}
+/* 0.4.8 ±ms: キャラ表示エリア内・判定文字の直下（お腹付近）。背景パネルなし、判定文字より小さい控えめなグレー */
+#msc{position:absolute;left:0;right:0;top:calc(56% + 18px);text-align:center;font-size:13px;font-weight:600;line-height:1;letter-spacing:.04em;color:#9ba19d;text-shadow:0 1px 3px rgba(0,0,0,.85);font-variant-numeric:tabular-nums;pointer-events:none}
+#app.noms #msc{display:none}
+/* 0.4.8 LEVEL 6 ライト: キャラの背後に置く専用canvas */
+#fx{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#cv{position:relative}
 #go{min-width:132px;height:54px;font-size:19px;font-weight:800;letter-spacing:.06em;background:var(--g);color:#0b1a07;border:none;border-radius:14px;box-shadow:0 0 16px rgba(57,255,20,.35)}
 #go.run{background:#ff5a5a;color:#fff;box-shadow:0 0 16px rgba(255,90,90,.35)}
 #micbtn{font-size:12px;padding:8px 6px;color:#6b737a;border-color:#2a2f35;background:#15181b;align-self:flex-start;line-height:1.25}
@@ -84,13 +93,13 @@ select:disabled,button:disabled{opacity:.4}
 #dbg{font-size:12px;color:var(--mu);font-family:ui-monospace,monospace;min-height:32px}
 </style></head><body><div id="app" data-mode="stage">
 <header><h1>RHYTHM GIRL</h1><span class="bpmv">BPM <b id="bpmH">120</b></span></header>
-<div id="stage"><div id="wrap"><canvas id="cv" width="640" height="960"></canvas><div id="judge"></div>
+<div id="stage"><div id="wrap"><canvas id="fx" width="320" height="480"></canvas><canvas id="cv" width="640" height="960"></canvas><div id="judge"></div><div id="msc"></div>
 <div id="ov"><div id="ovt"></div><div id="ovs"></div><button id="next">次へ</button></div></div></div>
 <div id="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
 <div id="ctl">
  <div id="cl" class="slot"><div id="sb" class="osf"><div class="lab">連続成功</div><div id="streakbox"><span id="streak">0</span><span id="goalw"> / <span id="goal">8</span></span></div></div><button id="micbtn" class="of">マイク判定 ON</button><div id="tsig" class="ot">4/4</div></div>
  <button id="go">START</button>
- <div id="cr" class="slot r"><div id="ms" class="osf">&nbsp;</div></div>
+ <div id="cr" class="slot r"><button id="msbtn" class="osf sel">± ON</button></div>
 </div>
 <div id="pstage" class="panel os"><div id="lvrow"><span id="lv">LEVEL 1</span><div id="pg"><i id="pgb"></i></div></div><div id="pips"></div><div id="rule"></div></div>
 <div id="pfree" class="panel of"><div id="pat"></div><div id="cosw"><span class="lab">衣装</span><div id="cos"></div></div></div>
@@ -149,7 +158,7 @@ $('as').onchange=e=>S.assist=e.target.value==='1';
 $('go').onclick=()=>S.run?stop():start();
 document.querySelectorAll('.mb').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 $('setx').onclick=()=>$('set').classList.remove('open');
-$('micbtn').onclick=()=>{S.mic=!S.mic;paintMic();if(S.mic){if(S.run)ensureMic()}else{streak=0;$('judge').textContent='';$('ms').textContent='';tg=[]}hud()};
+$('micbtn').onclick=()=>{S.mic=!S.mic;paintMic();if(S.mic){if(S.run)ensureMic()}else{streak=0;$('judge').textContent='';$('msc').textContent='';tg=[]}hud()};
 $('lvsel').onchange=e=>{level=+e.target.value;stop();if(S.mode==='stage')applyLevel()};
 $('next').onclick=()=>{$('ov').classList.remove('show','final');cheer=false;if(level<NL)level++;fillLv();applyLevel()};
 function fillLv(){$('lvsel').innerHTML='';for(let i=1;i<=unlocked;i++)$('lvsel').add(new Option('LEVEL '+i,i));$('lvsel').value=level;renderCos()}
@@ -259,7 +268,7 @@ async function start(){
 function stop(){S.run=false;clearInterval(sch);$('go').textContent='START';$('go').classList.remove('run');dots.forEach(d=>d.classList.remove('on','ci'));streak=0;hud()}
 
 // ===== 判定 =====
-function show(txt,col,ms){const j=$('judge');j.textContent=txt;j.style.color=col;$('ms').textContent=ms||'';clearTimeout(show.t);show.t=setTimeout(()=>j.textContent='',600)}
+function show(txt,col,ms){const j=$('judge'),m=$('msc');j.textContent=txt;j.style.color=col;m.textContent=ms||'';clearTimeout(show.t);show.t=setTimeout(()=>{j.textContent='';m.textContent=''},600)}
 function result(kind,d){
   const now=ac.currentTime;
   if(kind==='MISS'){streak=0;if(S.assist)assistN=4;face='miss';faceUntil=now+.6;show('MISS','#ff6b6b',d==null?'未入力':(d>0?'+':'')+Math.round(d*1000)+'ms')}
@@ -490,8 +499,73 @@ function tick(){
   const ph=(S.run&&S.mode==='free'&&curBeat&&!curBeat.count)?curBeat.b*4+Math.min(3,Math.floor(D.ph*4)):-1;
   if(ph!==lastPh){if(cellEls[lastPh])cellEls[lastPh].classList.remove('cur');if(cellEls[ph])cellEls[ph].classList.add('cur');lastPh=ph}
   if(face!=='idle'&&now>faceUntil)face='idle';
+  try{fxTick()}catch(e){}
   drawIllustratedGirl();
 }
+// ===== 0.4.8 ±ms表示のON/OFF（見た目だけ。判定・スコア・連続成功数には触れない。モード切替でもリセットしない）=====
+S.showMs=true;
+function paintMs(){const b=$('msbtn');b.textContent='± '+(S.showMs?'ON':'OFF');b.classList.toggle('sel',S.showMs);$('app').classList.toggle('noms',!S.showMs)}
+$('msbtn').onclick=()=>{S.showMs=!S.showMs;paintMs()};
+paintMs();
+
+// ===== 0.4.8 LEVEL 6 ライトエフェクト（STAGEのLEVEL 6のみ）=====
+// キャラ背後の専用canvas(#fx)に円形ライト8個を加算合成で描く。判定・拍・ダンスとは独立で、拍には同期させない。
+const FX_LV=6,FX_START=32;                                    // 32拍連続成功からライト開始（クリア条件64拍はLEVELS側のまま）
+const fxc=$('fx'),fcx=fxc.getContext('2d'),FW=fxc.width,FH=fxc.height;
+const FX_COL=[[255,255,255],[255,182,214],[186,156,255]];      // 白 / 淡いピンク / 薄い紫
+const FX_SLOT=[];for(let k=0;k<8;k++){const a=(k+.5)*Math.PI/4;FX_SLOT.push({x:.5+.33*Math.cos(a),y:.47+.36*Math.sin(a)})}   // キャラを囲む楕円上に8個
+function fxSprite(stops){const n=128,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d'),r=n/2,gr=g.createRadialGradient(r,r,0,r,r,r);stops.forEach(s=>gr.addColorStop(s[0],s[1]));g.fillStyle=gr;g.fillRect(0,0,n,n);return c}
+const FX_SPR=FX_COL.map(c=>{const m=c.map(v=>Math.round(v+(255-v)*.7)),k=(a,v)=>`rgba(${v.join(',')},${a})`;   // スプライトは起動時に1回だけ生成（毎フレームのグラデーション生成なし）
+  return{halo:fxSprite([[0,k(.5,c)],[.22,k(.28,c)],[.5,k(.1,c)],[.78,k(.03,c)],[1,k(0,c)]]),   // 外へ柔らかく広がるグロー
+         core:fxSprite([[0,k(1,m)],[.45,k(.9,m)],[.72,k(.45,c)],[1,k(0,c)]])}});            // 中心の明るい光源
+const FX_LT=FX_SLOT.map(()=>({live:false,t0:0,att:0,hold:0,dec:0,pk:0,c:0,sz:1,jx:0,jy:0,ph:0}));
+let fxNext=0,fxKill=0,fxDirty=false;
+const fxR=(a,b)=>a+Math.random()*(b-a);
+function fxEnv(l,now){ // 0..1: なめらかに点灯→保持→ゆっくり消灯（残光）。終了は-1
+  const d=now-l.t0;if(d<0)return 0;
+  if(d<l.att){const x=d/l.att;return x*x*(3-2*x)}
+  const e=d-l.att;if(e<l.hold)return 1;
+  const x=(e-l.hold)/l.dec;if(x>=1)return -1;
+  const y=1-x;return y*y*(3-2*y)}
+function fxSpawn(now,p){
+  let lit=0;for(const l of FX_LT)if(l.live&&fxEnv(l,now)>.12)lit++;
+  const r=Math.random();let n=r<.04+.14*p?3:r<.22+.3*p?2:1;       // 一度に1〜3個（後半ほど複数点灯が増える）
+  n=Math.min(n,4-lit);if(n<=0)return false;
+  const idle=[];FX_LT.forEach((l,i)=>{if(!l.live||fxEnv(l,now)<.08)idle.push(i)});
+  for(let k=0;k<n&&idle.length;k++){
+    const l=FX_LT[idle.splice(Math.floor(Math.random()*idle.length),1)[0]],q=Math.random();
+    l.live=true;l.t0=now+fxR(0,160);l.att=fxR(110,260);l.hold=fxR(120,700);l.dec=fxR(700,1700);   // 点灯時間・残光の長さをランダム（急な点滅なし）
+    l.pk=fxR(.6,.95);l.sz=fxR(.85,1.2);l.jx=fxR(-.015,.015);l.jy=fxR(-.015,.015);l.ph=fxR(0,6.28);
+    l.c=q<.3?0:q<.68?1:2}
+  return true}
+function fxTick(){
+  const now=performance.now(),on=S.mode==='stage'&&level===FX_LV;
+  if(on&&S.run&&streak>=FX_START){
+    fxKill=0;
+    const p=Math.max(0,Math.min(1,(streak-FX_START)/Math.max(1,LEVELS[level-1].goal-FX_START)));   // 32→64拍で0→1
+    if(!fxNext)fxNext=now+fxR(250,1200);
+    else if(now>=fxNext){
+      let gap=(2000-1350*p)*fxR(.6,1.4);                           // 平均間隔 約2.0秒 → 約0.65秒へ
+      if(Math.random()<.12+.22*p)gap=fxR(260,440);                  // 連続点灯（短い間隔）
+      fxNext=now+Math.max(260,gap);
+      if(!fxSpawn(now,p))fxNext=now+260}
+  }else fxNext=0;                                                  // 32拍未満・MISS・停止中は新規点灯なし（点灯中のライトは自然に消える）
+  if(!on&&!fxKill&&FX_LT.some(l=>l.live))fxKill=now;               // LEVEL 6のSTAGE以外へ移ったら素早く消す
+  const kill=fxKill?Math.max(0,1-(now-fxKill)/320):1;
+  if(!(fxDirty||FX_LT.some(l=>l.live)))return;                     // ライトが無い間は何も描かない（負荷ゼロ）
+  fcx.globalCompositeOperation='source-over';fcx.globalAlpha=1;fcx.clearRect(0,0,FW,FH);
+  fcx.globalCompositeOperation='lighter';
+  let any=false;
+  FX_LT.forEach((l,i)=>{
+    if(!l.live)return;
+    const e=fxEnv(l,now);if(e<0||kill<=0){l.live=false;return}
+    any=true;if(e<=0)return;
+    const sp=FX_SPR[l.c],s=FX_SLOT[i],x=(s.x+l.jx)*FW,y=(s.y+l.jy)*FH,R=FW*.17*l.sz*(.82+.18*e),a=e*l.pk*kill*(1+.04*Math.sin(now/170+l.ph));
+    fcx.globalAlpha=Math.min(1,a*.4);fcx.drawImage(sp.halo,x-R*1.8,y-R*1.8,R*3.6,R*3.6);   // 遠くへ広がる淡いグロー
+    fcx.globalAlpha=Math.min(1,a);fcx.drawImage(sp.halo,x-R,y-R,R*2,R*2);                   // メインのグロー
+    const r=R*.4;fcx.globalAlpha=Math.min(1,Math.pow(e,2.2)*l.pk*kill);fcx.drawImage(sp.core,x-r,y-r,r*2,r*2)});   // 光源（先に消えて残光だけが残る）
+  fcx.globalAlpha=1;fcx.globalCompositeOperation='source-over';
+  fxDirty=any;if(!any)fxKill=0}
 dots.forEach((d,i)=>d.textContent=i+1);
 buildPat();paintMic();fillLv();lock();applyLevel();showMode();frame();
 </script></body></html>
