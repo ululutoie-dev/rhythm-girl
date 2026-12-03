@@ -1,67 +1,107 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>RHYTHM GIRL 0.4.6</title>
+<title>RHYTHM GIRL 0.4.7</title>
 <style>
-:root{color-scheme:dark;--bg:#16181b;--pn:#23272c;--g:#39ff14;--tx:#e9f5e9;--mu:#8a948a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{color-scheme:dark;--bg:#000;--pn:#1c1f23;--g:#39ff14;--tx:#e9f5e9;--mu:#8a948a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,"Hiragino Sans",sans-serif;user-select:none;-webkit-user-select:none}
-#app{max-width:480px;margin:0 auto;padding:10px 14px 18px;display:flex;flex-direction:column;gap:10px}
+html{height:100vh;height:100dvh}
+html,body{margin:0;background:#000;color:var(--tx);font-family:-apple-system,"Hiragino Sans",sans-serif;user-select:none;-webkit-user-select:none;overflow:hidden}
+body{height:100%}
+#app{height:100%;max-width:480px;margin:0 auto;padding:8px 14px 10px;display:flex;flex-direction:column;gap:6px}
 header{display:flex;align-items:center;justify-content:space-between}
-h1{font-size:15px;letter-spacing:.12em;margin:0;color:var(--g)}
-.bpmv{font-size:15px}
+h1{font-size:19px;font-weight:800;letter-spacing:.14em;margin:0;color:var(--g);text-shadow:0 0 5px rgba(57,255,20,.75),0 0 14px rgba(57,255,20,.3)}
+.bpmv{font-size:14px;color:#8d9399;letter-spacing:.04em}.bpmv b{font-weight:600}
 button,select{font:inherit;color:var(--tx);background:var(--pn);border:1px solid #3a4046;border-radius:10px;padding:8px 12px}
 button:active{background:#333a40}
-select:disabled{opacity:.45}
-#stage{display:flex;justify-content:center}
-#wrap{position:relative;width:min(76vw,330px)}
-#cv{width:100%;aspect-ratio:2/3;image-rendering:auto;background:#101214;border-radius:14px;display:block}
+select:disabled,button:disabled{opacity:.4}
+#stage{flex:1 1 0;min-height:0;overflow:hidden;display:flex;justify-content:center;align-items:center}
+#wrap{position:relative;width:200px;height:300px}
+#cv{width:100%;height:100%;display:block;background:transparent}
 #judge{position:absolute;top:56%;transform:translateY(-50%);left:0;right:0;text-align:center;font-weight:800;font-size:28px;letter-spacing:.06em;text-shadow:0 0 12px currentColor;pointer-events:none}
-#lv{position:absolute;top:8px;left:10px;font-size:15px;font-weight:800;letter-spacing:.08em;color:var(--g)}
 #ov{position:absolute;inset:0;background:rgba(10,12,14,.9);border-radius:14px;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:14px;z-index:5}
 #ov.show{display:flex}
 #ov.final{background:rgba(10,12,14,.55)}
 #ovt{font-size:26px;font-weight:800;color:var(--g);text-shadow:0 0 14px var(--g)}
 #ovs{font-size:13px;color:var(--tx);line-height:1.6}
 #next{background:var(--g);color:#0b1a07;font-weight:700;border:none;padding:12px 18px}
-#dots{display:flex;justify-content:center;gap:16px}
-.dot{width:48px;height:48px;border-radius:50%;background:var(--pn);border:2px solid #3a4046;transition:background .05s,box-shadow .05s}
-.dot.on{background:var(--g);box-shadow:0 0 22px var(--g);border-color:var(--g)}
-.dot.ci.on{background:#c8ff8a;box-shadow:0 0 18px #c8ff8a}
-#info{display:flex;justify-content:space-between;align-items:flex-end}
-.lab{font-size:12px;color:var(--mu)}
-#streakbox{font-size:34px;font-weight:800;line-height:1.1;color:var(--tx)}#goalw{font-size:20px;color:var(--mu);font-weight:600}
-#ms{font-size:14px;color:var(--mu)}
-#pg{height:6px;background:#101214;border-radius:3px;overflow:hidden}#pgb{display:block;height:100%;width:0;background:var(--g);transition:width .15s}
+#dots{display:flex;justify-content:center;gap:18px}
+.dot{width:28px;height:28px;border-radius:50%;background:var(--pn);border:2px solid #3a4046;transition:background .05s,box-shadow .05s;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#6a7077}
+.dot.on{background:var(--g);box-shadow:0 0 18px var(--g);border-color:var(--g);color:#0b1a07}
+.dot.ci.on{background:#c8ff8a;box-shadow:0 0 14px #c8ff8a}
+#app:not([data-mode=tempo]) .dot{color:transparent}
+#app[data-mode=tempo] .dot{width:56px;height:56px;font-size:20px;gap:0}
+#app[data-mode=tempo] #dots{gap:16px}
+/* 開始ボタン行: 左スロット / START / 右スロット（全モードでSTARTは同じ位置） */
+#ctl{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+.slot{display:flex;flex-direction:column;justify-content:center;min-width:0}.slot.r{align-items:flex-end;text-align:right}
+.lab{font-size:11px;color:var(--mu)}
+#streakbox{font-size:30px;font-weight:800;line-height:1.05;color:var(--tx)}#goalw{font-size:17px;color:var(--mu);font-weight:600}
+#ms{font-size:13px;color:var(--mu);min-height:16px}
+#go{min-width:132px;height:54px;font-size:19px;font-weight:800;letter-spacing:.06em;background:var(--g);color:#0b1a07;border:none;border-radius:14px;box-shadow:0 0 16px rgba(57,255,20,.35)}
+#go.run{background:#ff5a5a;color:#fff;box-shadow:0 0 16px rgba(255,90,90,.35)}
+#micbtn{font-size:12px;padding:8px 6px;color:#6b737a;border-color:#2a2f35;background:#15181b;align-self:flex-start;line-height:1.25}
+#micbtn.sel{color:var(--g);border-color:var(--g);background:rgba(57,255,20,.08)}
+#tsig{font-size:26px;font-weight:800;color:var(--g);text-shadow:0 0 8px rgba(57,255,20,.45)}
+/* モード別の表示 */
+#app:not([data-mode=stage]) .os{display:none!important}
+#app:not([data-mode=free]) .of{display:none!important}
+#app:not([data-mode=tempo]) .ot{display:none!important}
+#app[data-mode=tempo] .osf{display:none!important}
+.panel{display:flex;flex-direction:column;gap:6px}
+#lvrow{display:flex;align-items:center;gap:10px}
+#lv{font-size:14px;font-weight:800;letter-spacing:.08em;color:var(--g);white-space:nowrap}
+#pg{flex:1;height:6px;background:#15181b;border-radius:3px;overflow:hidden}#pgb{display:block;height:100%;width:0;background:var(--g);transition:width .15s}
 #pips{display:flex;gap:5px;justify-content:center}
-.pip{width:26px;height:6px;border-radius:3px;background:#2a2e33}.pip.done{background:var(--g)}.pip.cur{outline:1px solid var(--g);outline-offset:2px}
-#rule{font-size:12px;color:var(--mu);text-align:center}
-.row{display:flex;gap:8px;align-items:center;justify-content:center}
-#go{flex:1;font-size:18px;font-weight:700;background:var(--g);color:#0b1a07;border:none;padding:14px}
-#go.run{background:#ff5a5a;color:#fff}
-#set{display:none;background:var(--pn);border-radius:12px;padding:12px;font-size:13px;gap:8px;flex-direction:column}
+.pip{width:26px;height:5px;border-radius:3px;background:#2a2e33}.pip.done{background:var(--g)}.pip.cur{outline:1px solid var(--g);outline-offset:2px}
+#rule{font-size:11px;color:var(--mu);text-align:center}
+/* FREE: 16ステップ・パターン編集 */
+#pat{display:flex;flex-direction:column;gap:6px}
+.prow{display:flex;gap:10px}.pgrp{flex:1;display:flex;gap:4px}
+.cell{flex:1;height:38px;border-radius:8px;background:#1c1f23;border:1px solid #2a2f35;color:#4d555c;font-size:10px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px;touch-action:manipulation}
+.cell.b0{color:#8a9199;font-weight:700;font-size:11px}
+.cell.on{background:var(--g);border-color:var(--g);color:#0b1a07;box-shadow:0 0 10px rgba(57,255,20,.4)}
+.cell.cur{outline:2px solid #fff;outline-offset:1px}
+#cosw{display:flex;align-items:center;gap:8px}
+#cos{flex:1;display:flex;gap:4px}
+.chip{flex:1;min-width:0;padding:7px 0;font-size:11px;border-radius:8px;border-color:#2a2f35;background:#15181b;color:#8a9199}
+.chip.sel{color:var(--g);border-color:var(--g);background:rgba(57,255,20,.08)}
+#modes{display:flex;gap:8px}
+.mb{flex:1;height:40px;padding:0;border-radius:10px;font-weight:800;letter-spacing:.08em;font-size:14px;background:#15181b;border:1px solid #23272c;color:#575e65}
+.mb.sel{color:var(--g);border-color:var(--g);background:rgba(57,255,20,.08);text-shadow:0 0 8px rgba(57,255,20,.5)}
+.row{display:flex;gap:8px;align-items:center}
+#m,#p{width:48px;height:42px;padding:0;font-size:20px}
+#bpm{min-width:46px;text-align:center;font-size:22px}
+#gear{margin-left:auto;height:42px}
+/* 設定: 下から出るシート */
+#set{display:none;position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;max-height:80vh;max-height:80dvh;overflow:auto;z-index:30;background:#1c1f23;border-radius:16px 16px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 40px rgba(0,0,0,.75);font-size:13px;gap:8px;flex-direction:column}
 #set.open{display:flex}
+#sethead{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:15px}
 #set label{display:flex;justify-content:space-between;align-items:center;gap:8px}
 #set input[type=range]{width:55%}
 #meter{height:8px;background:#101214;border-radius:4px;position:relative;overflow:hidden}
 #bar{height:100%;width:0;background:var(--g)}#thr{position:absolute;top:0;bottom:0;width:2px;background:#ff5a5a}
 #dbg{font-size:12px;color:var(--mu);font-family:ui-monospace,monospace;min-height:32px}
-</style></head><body><div id="app">
-<header><h1>RHYTHM GIRL</h1><span class="bpmv">BPM <b id="bpmH">120</b></span><button id="gear">設定</button></header>
-<div id="stage"><div id="wrap"><canvas id="cv" width="640" height="960"></canvas><div id="judge"></div><div id="lv">LEVEL 1</div>
+</style></head><body><div id="app" data-mode="stage">
+<header><h1>RHYTHM GIRL</h1><span class="bpmv">BPM <b id="bpmH">120</b></span></header>
+<div id="stage"><div id="wrap"><canvas id="cv" width="640" height="960"></canvas><div id="judge"></div>
 <div id="ov"><div id="ovt"></div><div id="ovs"></div><button id="next">次へ</button></div></div></div>
 <div id="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
-<div id="info"><div><div class="lab">連続成功</div><div id="streakbox"><span id="streak">0</span><span id="goalw"> / <span id="goal">8</span></span></div></div><div id="ms">&nbsp;</div></div>
-<div id="pg"><i id="pgb"></i></div>
-<div id="pips"></div>
-<div id="rule"></div>
-<div class="row"><button id="m">−</button><b id="bpm" style="min-width:44px;text-align:center;font-size:20px">120</b><button id="p">＋</button>
-<select id="clk"><option value="all">クリック:全拍</option><option value="1">1拍目のみ</option><option value="2">2拍目のみ</option><option value="3">3拍目のみ</option><option value="4">4拍目のみ</option><option value="13">1・3拍目</option><option value="24">2・4拍目</option><option value="none">なし</option></select></div>
-<div class="row"><button id="go">START</button></div>
+<div id="ctl">
+ <div id="cl" class="slot"><div id="sb" class="osf"><div class="lab">連続成功</div><div id="streakbox"><span id="streak">0</span><span id="goalw"> / <span id="goal">8</span></span></div></div><button id="micbtn" class="of">マイク判定 ON</button><div id="tsig" class="ot">4/4</div></div>
+ <button id="go">START</button>
+ <div id="cr" class="slot r"><div id="ms" class="osf">&nbsp;</div></div>
+</div>
+<div id="pstage" class="panel os"><div id="lvrow"><span id="lv">LEVEL 1</span><div id="pg"><i id="pgb"></i></div></div><div id="pips"></div><div id="rule"></div></div>
+<div id="pfree" class="panel of"><div id="pat"></div><div id="cosw"><span class="lab">衣装</span><div id="cos"></div></div></div>
+<div id="modes"><button class="mb sel" data-m="stage">STAGE</button><button class="mb" data-m="free">FREE</button><button class="mb" data-m="tempo">TEMPO</button></div>
+<div class="row"><button id="m">−</button><b id="bpm">120</b><button id="p">＋</button><button id="gear">設定</button></div>
+</div>
 <div id="set">
-<label>モード<select id="mode"><option value="stage">ステージ</option><option value="free">自由練習</option></select></label>
-<label>LEVEL（解放済み）<select id="lvsel"></select></label>
-<label>判定対象の拍<select id="jd"><option value="all">全拍</option><option value="1">1拍目</option><option value="2">2拍目</option><option value="3">3拍目</option><option value="4">4拍目</option><option value="13">1・3拍目</option><option value="24">2・4拍目</option></select></label>
+<div id="sethead"><span>設定</span><button id="setx">閉じる</button></div>
+<label>LEVEL（STAGE・解放済み）<select id="lvsel"></select></label>
+<label>クリック拍（TEMPO）<select id="clk"><option value="all">全拍</option><option value="1">1拍目のみ</option><option value="2">2拍目のみ</option><option value="3">3拍目のみ</option><option value="4">4拍目のみ</option><option value="13">1・3拍目</option><option value="24">2・4拍目</option><option value="none">なし</option></select></label>
+<label>判定対象の拍（FREE）<select id="jd"><option value="all">全拍</option><option value="1">1拍目</option><option value="2">2拍目</option><option value="3">3拍目</option><option value="4">4拍目</option><option value="13">1・3拍目</option><option value="24">2・4拍目</option></select></label>
 <label>MISS後のガイドクリック<select id="as"><option value="1">オン（4拍）</option><option value="0">オフ</option></select></label>
 <label>ダンス<select id="dance"><option value="step">ステップ</option><option value="tilt">傾き（旧）</option></select></label>
 <label>PERFECT ±<span id="pv">50</span>ms<input type="range" id="pf" min="10" max="120" value="50"></label>
@@ -71,7 +111,7 @@ select:disabled{opacity:.45}
 <label>クリック除外 <span id="xv">40</span>ms<input type="range" id="xc" min="0" max="120" value="40"></label>
 <div id="meter"><div id="bar"></div><div id="thr"></div></div>
 <div id="dbg">マイク: 未開始（イヤホン推奨。クリック音の漏れはカウントインで自動検出し、漏れがある時だけ除外が働きます）</div>
-</div></div>
+</div>
 <script>
 // ===== ステージ設定（click=鳴らす拍 / judge=判定する拍 は別管理。perfect<good）=====
 const LEVELS=[
@@ -85,10 +125,10 @@ const LEVELS=[
 const SETS={'1':[0],'2':[1],'3':[2],'4':[3],'13':[0,2],'24':[1,3],all:[0,1,2,3],none:[]};
 const CN={all:'全拍','1':'1拍目のみ','2':'2拍目のみ','3':'3拍目のみ','4':'4拍目のみ','13':'1・3拍目','24':'2・4拍目',none:'なし'};
 const CFG={sprite:(costume,pose,face)=>null}; // 自作ドット絵: Imageを返せば差し替え
-const S={bpm:120,run:false,perfect:50,good:150,sens:50,lat:0,mask:40,click:'all',judge:'all',mode:'stage',dance:'step',assist:true};
+const S={bpm:120,run:false,perfect:50,good:150,sens:50,lat:0,mask:40,click:'all',judge:'all',mode:'stage',dance:'step',assist:true,mic:true};
 const $=id=>document.getElementById(id);
 const NL=LEVELS.length;
-let assistN=0,ac,an,mic=null,beats=[],clicks=[],nextT=0,idx=0,streak=0,level=1,unlocked=1,fin=false,leak=0,cheer=false;
+let assistN=0,ac,an,mic=null,beats=[],clicks=[],tg=[],CI=4,nextT=0,idx=0,streak=0,level=1,unlocked=1,fin=false,leak=0,cheer=false;
 let face='idle',faceUntil=0,prev=0,lastOn=-1,rms=0,sch;
 const D={s:0,hs:0,beat:0,ph:0,bar:0,bt:0}; // ダンス状態: s=左右位置(-1..1), hs=遅れて追従する髪・衣装用
 try{unlocked=Math.min(NL,Math.max(1,+localStorage.getItem('rg_unlocked')||1));fin=localStorage.getItem('rg_final')==='1'}catch(e){}
@@ -102,16 +142,18 @@ const dbg=t=>$('dbg').textContent=t;
 function setBpm(v){S.bpm=Math.max(40,Math.min(240,v));$('bpm').textContent=$('bpmH').textContent=S.bpm}
 $('m').onclick=()=>setBpm(S.bpm-1);$('p').onclick=()=>setBpm(S.bpm+1);
 $('gear').onclick=()=>$('set').classList.toggle('open');
-$('clk').onchange=e=>{S.click=e.target.value;hud()};$('jd').onchange=e=>{S.judge=e.target.value;hud()};
+$('clk').onchange=e=>{S.click=e.target.value;if(S.mode!=='stage')FREEP.click=S.click;hud()};$('jd').onchange=e=>{S.judge=e.target.value;if(S.mode!=='stage')FREEP.judge=S.judge;hud()};
 $('dance').onchange=e=>S.dance=e.target.value;
 $('as').onchange=e=>S.assist=e.target.value==='1';
-[['pf','perfect','pv'],['gd','good','gv'],['sn','sens','sv'],['lt','lat','lv2'],['xc','mask','xv']].forEach(([i,k,o])=>{$(i).oninput=e=>{S[k]=+e.target.value;$(o).textContent=S[k];hud()}});
+[['pf','perfect','pv'],['gd','good','gv'],['sn','sens','sv'],['lt','lat','lv2'],['xc','mask','xv']].forEach(([i,k,o])=>{$(i).oninput=e=>{S[k]=+e.target.value;$(o).textContent=S[k];if(S.mode!=='stage'&&(k==='perfect'||k==='good'))FREEP[k]=S[k];hud()}});
 $('go').onclick=()=>S.run?stop():start();
-$('mode').onchange=e=>{S.mode=e.target.value;stop();lock();if(S.mode==='stage')applyLevel();else hud()};
+document.querySelectorAll('.mb').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+$('setx').onclick=()=>$('set').classList.remove('open');
+$('micbtn').onclick=()=>{S.mic=!S.mic;paintMic();if(S.mic){if(S.run)ensureMic()}else{streak=0;$('judge').textContent='';$('ms').textContent='';tg=[]}hud()};
 $('lvsel').onchange=e=>{level=+e.target.value;stop();if(S.mode==='stage')applyLevel()};
 $('next').onclick=()=>{$('ov').classList.remove('show','final');cheer=false;if(level<NL)level++;fillLv();applyLevel()};
-function fillLv(){$('lvsel').innerHTML='';for(let i=1;i<=unlocked;i++)$('lvsel').add(new Option('LEVEL '+i,i));$('lvsel').value=level}
-function lock(){const st=S.mode==='stage';$('clk').disabled=st;$('jd').disabled=st}
+function fillLv(){$('lvsel').innerHTML='';for(let i=1;i<=unlocked;i++)$('lvsel').add(new Option('LEVEL '+i,i));$('lvsel').value=level;renderCos()}
+function lock(){const m=S.mode;$('clk').disabled=m!=='tempo';$('jd').disabled=m!=='free';$('lvsel').disabled=m!=='stage'}
 function applyLevel(){ // ステージ開始時にクリック・判定拍・判定幅を自動設定
   const L=LEVELS[level-1];S.click=L.click;S.judge=L.judge;S.perfect=L.perfect;S.good=L.good;
   $('clk').value=S.click;$('jd').value=S.judge;$('pf').value=S.perfect;$('gd').value=S.good;$('pv').textContent=S.perfect;$('gv').textContent=S.good;hud()}
@@ -126,31 +168,91 @@ function hud(){
   $('rule').textContent=(st?`クリック:${CN[S.click]}${j} ／ ${L.goal}拍連続でクリア`:`自由練習 ／ クリック:${CN[S.click]}${j}`)+` ／ GOOD ±${S.good}ms`;
 }
 
+// ===== 0.4.7 モード切替・FREEパターン・衣装選択 =====
+const FREEP={judge:'all',perfect:50,good:150,click:'all'};   // STAGE以外の共通設定（STAGEのレベル設定に上書きされないよう別管理）
+const PAT=[1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0];            // FREE: 1小節=16分音符16ステップ（初期=4分音符）
+let freeCos=0,cellEls=[],lastPh=-1,curBeat=null;             // FREE/TEMPOで表示する衣装: 0=標準 / n=クリア済みLEVEL n
+try{freeCos=+localStorage.getItem('rg_freecos')||0}catch(e){}
+const micActive=()=>S.mode==='stage'||(S.mode==='free'&&S.mic);
+const isCleared=i=>i<unlocked||(i===NL&&fin);
+function renderCos(){
+  if(freeCos&&!isCleared(freeCos))freeCos=0;
+  const el=$('cos');el.innerHTML='';
+  const mk=(label,v)=>{const b=document.createElement('button');b.className='chip'+(freeCos===v?' sel':'');b.textContent=label;
+    b.disabled=!(v===0||isCleared(v));   // 未クリアは選択不可
+    b.onclick=()=>{freeCos=v;try{localStorage.setItem('rg_freecos',v)}catch(e){}renderCos()};el.appendChild(b)};
+  mk('標準',0);for(let i=1;i<=NL;i++)mk('LV'+i,i);
+}
+function buildPat(){
+  const p=$('pat');p.innerHTML='';cellEls=[];
+  for(let r=0;r<2;r++){const row=document.createElement('div');row.className='prow';
+    for(let g=0;g<2;g++){const grp=document.createElement('div');grp.className='pgrp';
+      for(let k=0;k<4;k++){const st=r*8+g*4+k,c=document.createElement('div');
+        c.className='cell'+(k===0?' b0':'');c.textContent=k===0?String(st/4+1):['','e','&','a'][k];
+        c.onclick=()=>{PAT[st]=PAT[st]?0:1;paintPat()};cellEls[st]=c;grp.appendChild(c)}
+      row.appendChild(grp)}
+    p.appendChild(row)}
+  paintPat();
+}
+function paintPat(){cellEls.forEach((c,i)=>c.classList.toggle('on',!!PAT[i]))}
+function paintMic(){const b=$('micbtn');b.textContent='マイク判定 '+(S.mic?'ON':'OFF');b.classList.toggle('sel',S.mic)}
+function setMode(m){
+  if(m===S.mode)return;
+  stop();S.mode=m;
+  if(m==='stage')applyLevel();
+  else{S.judge=FREEP.judge;S.perfect=FREEP.perfect;S.good=FREEP.good;S.click=FREEP.click;
+    $('jd').value=S.judge;$('clk').value=S.click;$('pf').value=S.perfect;$('gd').value=S.good;$('pv').textContent=S.perfect;$('gv').textContent=S.good}
+  showMode();lock();hud();
+}
+function showMode(){
+  $('app').dataset.mode=S.mode;
+  document.querySelectorAll('.mb').forEach(b=>b.classList.toggle('sel',b.dataset.m===S.mode));
+  if(S.mode==='free')$('cr').prepend($('sb'));else $('cl').prepend($('sb'));   // 連続成功: STAGEは左 / FREEは右（左はマイクON/OFF）
+  $('streakbox').style.fontSize=S.mode==='stage'?'':'22px';
+  fit();
+}
+// キャラ表示領域: 残り領域に収まる最大の2:3で表示（画面の主役にする）
+function fit(){const r=$('stage').getBoundingClientRect();let h=r.height,w=h*2/3;if(w>r.width){w=r.width;h=w*1.5}
+  const wp=$('wrap');wp.style.width=Math.max(60,Math.floor(w))+'px';wp.style.height=Math.max(90,Math.floor(h))+'px'}
+if('ResizeObserver' in window)new ResizeObserver(fit).observe($('stage'));
+addEventListener('resize',fit);addEventListener('orientationchange',fit);
+
 // ===== 音（クリック）=====
 function click(t,acc){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=acc?1600:1000;
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.6,t+.002);g.gain.exponentialRampToValueAtTime(.001,t+.04);
   o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.05)}
 function schedule(){
   while(nextT<ac.currentTime+.12){
-    const b=idx%4,count=idx<4;
+    const b=idx%4,count=idx<CI;
     beats.push({t:nextT,b,count,hit:false,i:idx});
+    if(S.mode==='free'){   // FREE: パターン(16分音符16ステップ)を1小節ループ。判定対象(tg)もONのステップだけ
+      if(count){click(nextT,b===0);clicks.push({t:nextT,count:true})}
+      else{const q=60/S.bpm/4;for(let k=0;k<4;k++){const st=b*4+k;if(PAT[st]){const t=nextT+k*q;click(t,st===0);clicks.push({t,count:false});if(S.mic)tg.push({t,b,count:false,hit:false,step:st})}}}
+    }else{
     const guide=!count&&assistN>0;            // MISS後の復帰ガイド: 数拍だけクリックを復活
     if(guide)assistN--;
     if(count||guide||SETS[S.click].includes(b)){click(nextT,b===0);clicks.push({t:nextT,count})}
+    }
     nextT+=60/S.bpm;idx++;           // BPM変更は次拍から反映（各拍の時刻は確定値を保持）
   }
-  const lim=ac.currentTime-3;beats=beats.filter(x=>x.t>lim);clicks=clicks.filter(x=>x.t>lim);
+  const lim=ac.currentTime-3;beats=beats.filter(x=>x.t>lim);clicks=clicks.filter(x=>x.t>lim);tg=tg.filter(x=>x.t>lim);
+}
+async function ensureMic(){
+  if(mic)return;
+  try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
+  try{
+    const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(st).connect(an);mic=new Float32Array(an.fftSize);
+  }catch(e){dbg('マイク使用不可（'+e.name+'）。HTTPSで開き、マイクを許可してください')}
 }
 async function start(){
   $('ov').classList.remove('show','final');cheer=false;
   if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)()}
-  try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
+  CI=micActive()?4:0;   // カウントインはマイク判定を使うときだけ（TEMPO・マイクOFFは即開始）
+  try{if(navigator.audioSession)navigator.audioSession.type=micActive()?'play-and-record':'playback'}catch(e){}
   await ac.resume();
-  if(!mic){try{
-    const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-    an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(st).connect(an);mic=new Float32Array(an.fftSize);
-  }catch(e){dbg('マイク使用不可（'+e.name+'）。HTTPSで開き、マイクを許可してください')}}
-  beats=[];clicks=[];idx=0;D.bar=0;D.bt=0;leak=0;assistN=0;nf=null;prev=prev2=0;lastOn=-1;nextT=ac.currentTime+.15;streak=0;hud();
+  if(micActive())await ensureMic();
+  beats=[];clicks=[];tg=[];idx=0;D.bar=0;D.bt=0;leak=0;assistN=0;nf=null;prev=prev2=0;lastOn=-1;nextT=ac.currentTime+.15;streak=0;hud();
   S.run=true;$('go').textContent='STOP';$('go').classList.add('run');
   schedule();sch=setInterval(schedule,25);
 }
@@ -178,7 +280,7 @@ function clearStage(){
   $('ov').classList.toggle('final',last);$('ov').classList.add('show');
 }
 function onset(t){
-  if(!S.run)return;
+  if(!S.run||!micActive())return;
   // クリック誤検出対策: カウントイン中にクリック直後のアタックが2回以上出れば「漏れあり」と判断
   const w=Math.max(S.mask,60)/1000,c=clicks.find(c=>t>=c.t&&t<=c.t+w);
   if(c){
@@ -186,7 +288,7 @@ function onset(t){
     if(leak>=2&&t<=c.t+S.mask/1000){dbg('除外: クリック直後のアタック');return}
   }
   const js=SETS[S.judge];let best=null,bd=9;
-  for(const x of beats){if(x.count||x.hit||!js.includes(x.b))continue;const d=t-x.t;if(Math.abs(d)<Math.abs(bd)){bd=d;best=x}}
+  for(const x of (S.mode==='free'?tg:beats)){if(x.count||x.hit||!js.includes(x.b))continue;const d=t-x.t;if(Math.abs(d)<Math.abs(bd)){bd=d;best=x}}
   // 判定幅の外でも、拍の近く(最大±250ms)ならMISSとして即フィードバック（無反応にしない）
   const win=Math.max(S.good/1000,Math.min(.25,30/S.bpm));
   if(!best||Math.abs(bd)>win){dbg('拍から遠いアタックは無視');return}
@@ -275,7 +377,7 @@ function drawIllustratedGirl(){
   const bounce=S.run?Math.sin(Math.PI*Math.min(1,phase*1.5))*1.1:Math.sin(now/620)*.45;
   const rot=Math.sin(now/260 + (S.run?beat:0))*.012;
   // ---- 表示する画像（小節番号だけで決まる。停止中は常にA）----
-  const set=loadCostumeSet(costumeSetForLevel(S.mode==='stage'?level:0));   // ステージ中は挑戦中のLEVELの衣装
+  const set=loadCostumeSet(costumeSetForLevel(S.mode==='stage'?level:freeCos));   // STAGE=挑戦中のLEVEL / FREE・TEMPO=選択した衣装(0=標準)
   const curP=poseForBar(S.run?D.bar:0),cur=set[curP];
   cx.setTransform(1,0,0,1,0,0);
   cx.clearRect(0,0,cv.width,cv.height);
@@ -367,13 +469,14 @@ function tick(){
   const now=ac?ac.currentTime:0;
   if(ac&&S.run){
     if(ac.state!=='running')ac.resume().catch(()=>{}); // iOSの中断からの復帰
-    pollMic(now);
+    if(micActive())pollMic(now);
     let cur=null;for(const x of beats){if(x.t<=now)cur=x}
+    curBeat=cur;
     // 視覚メトロノームは、クリックの有無に関係なく全拍で発光
     dots.forEach((d,i)=>{const on=cur&&cur.b===i&&now-cur.t<.12;d.classList.toggle('on',!!on);d.classList.toggle('ci',!!(on&&cur.count))});
     // 判定拍に入力がなければMISS（GOOD幅を過ぎた時点）
     const js=SETS[S.judge];
-    for(const x of beats){
+    if(micActive())for(const x of (S.mode==='free'?tg:beats)){
       if(!S.run)break;
       if(!x.count&&!x.hit&&js.includes(x.b)&&now>x.t+S.good/1000+.03){x.hit=true;result('MISS',null)}
     }
@@ -381,10 +484,14 @@ function tick(){
     D.bar=cur?(cur.i>>2):0;D.bt=cur?now-cur.t:0;   // 小節番号(0始まり)と、その拍の頭からの経過秒
     const target=D.beat===1?-1:D.beat===3?1:0;   // 2拍目=左 / 4拍目=右
     D.s+=(target-D.s)*.35;
-  }else{D.s*=.8;D.beat=0;D.ph=0;D.bar=0;D.bt=0}   // 停止中: 小節カウントを0に戻し、画像は基本(A)で固定
+  }else{D.s*=.8;D.beat=0;D.ph=0;D.bar=0;D.bt=0;curBeat=null}   // 停止中: 小節カウントを0に戻し、画像は基本(A)で固定
   D.hs+=(D.s-D.hs)*.12;
+  // FREE: 再生中のステップを白枠で表示（カウントイン中は非表示）
+  const ph=(S.run&&S.mode==='free'&&curBeat&&!curBeat.count)?curBeat.b*4+Math.min(3,Math.floor(D.ph*4)):-1;
+  if(ph!==lastPh){if(cellEls[lastPh])cellEls[lastPh].classList.remove('cur');if(cellEls[ph])cellEls[ph].classList.add('cur');lastPh=ph}
   if(face!=='idle'&&now>faceUntil)face='idle';
   drawIllustratedGirl();
 }
-fillLv();lock();applyLevel();frame();
+dots.forEach((d,i)=>d.textContent=i+1);
+buildPat();paintMic();fillLv();lock();applyLevel();showMode();frame();
 </script></body></html>
