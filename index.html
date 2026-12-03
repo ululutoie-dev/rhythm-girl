@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>RHYTHM GIRL 0.4.10</title>
+<title>RHYTHM GIRL 0.4.12</title>
 <style>
 :root{color-scheme:dark;--bg:#000;--pn:#1c1f23;--g:#39ff14;--tx:#e9f5e9;--mu:#8a948a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -181,7 +181,7 @@ function hud(){
   let h='';for(let i=1;i<=NL;i++){const done=i<unlocked||(i===NL&&fin);h+=`<span class="pip${done?' done':''}${st&&i===level?' cur':''}"></span>`}
   $('pips').innerHTML=h;
   const j=S.judge==='all'?'':` ／ 判定:${CN[S.judge]}`;
-  $('rule').textContent=(st?`クリック:${CN[S.click]}${j} ／ ${L.goal}拍連続でクリア`:`自由練習 ／ クリック:${CN[S.click]}${j}`)+` ／ GOOD ±${S.good}ms`;
+  $('rule').textContent=(st?`クリック:${CN[S.click]}${j} ／ ${L.goal}拍連続でクリア`:`自由練習 ／ ${S.mic?'クリックはカウントインのみ':'クリック:マッピングしたステップ'}${j}`)+` ／ GOOD ±${S.good}ms`;
 }
 
 // ===== 0.4.7 モード切替・FREEパターン・衣装選択 =====
@@ -243,7 +243,7 @@ function schedule(){
     beats.push({t:nextT,b,count,hit:false,i:idx});
     if(S.mode==='free'){   // FREE: パターン(16分音符16ステップ)を1小節ループ。判定対象(tg)もONのステップだけ
       if(count){click(nextT,b===0);clicks.push({t:nextT,count:true})}
-      else{const q=60/S.bpm/4;for(let k=0;k<4;k++){const st=b*4+k;if(PAT[st]){const t=nextT+k*q;click(t,st===0);clicks.push({t,count:false});if(S.mic)tg.push({t,b,count:false,hit:false,step:st})}}}
+      else{const q=60/S.bpm/4;for(let k=0;k<4;k++){const st=b*4+k;if(PAT[st]){const t=nextT+k*q;if(!S.mic){click(t,st===0);clicks.push({t,count:false})}else tg.push({t,b,count:false,hit:false,step:st})}}}
     }else{
     const guide=!count&&assistN>0;            // MISS後の復帰ガイド: 数拍だけクリックを復活
     if(guide)assistN--;
@@ -264,7 +264,7 @@ async function ensureMic(){
 async function start(){
   $('ov').classList.remove('show','final');cheer=false;
   if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)()}
-  CI=micActive()?4:0;   // カウントインはマイク判定を使うときだけ（TEMPO・マイクOFFは即開始）
+  CI=(micActive()||S.mode==='free')?4:0;   // カウントインはマイク判定を使うときだけ（TEMPO・マイクOFFは即開始）
   try{if(navigator.audioSession)navigator.audioSession.type=micActive()?'play-and-record':'playback'}catch(e){}
   await ac.resume();
   if(micActive())await ensureMic();
@@ -309,6 +309,10 @@ function onset(t){
   // 判定幅の外でも、拍の近く(最大±250ms)ならMISSとして即フィードバック（無反応にしない）
   const win=Math.max(S.good/1000,Math.min(.25,30/S.bpm));
   if(!best||Math.abs(bd)>win){dbg('拍から遠いアタックは無視');return}
+  if(S.mode==='free'){   // 0.4.11: 最寄りの16分格子がOFFステップなら判定対象外（自由に叩ける）
+    const ns=((best.step+(bd>0?1:-1))%16+16)%16;
+    if(!PAT[ns]&&Math.abs(bd)>60/S.bpm/8){dbg('OFFステップのアタック（除外・判定対象外）');return}
+  }
   best.hit=true;const a=Math.abs(bd)*1000;
   result(a>S.good?'MISS':a<=Math.min(S.perfect,S.good)?'PERFECT':'GOOD',bd);
 }
