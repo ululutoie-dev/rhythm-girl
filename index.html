@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>RHYTHM GIRL 0.4.15</title>
+<title>RHYTHM GIRL 0.4.17</title>
 <style>
 :root{color-scheme:dark;--bg:#000;--pn:#1c1f23;--g:#39ff14;--tx:#e9f5e9;--mu:#8a948a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -687,10 +687,13 @@ function drawDial(){const el=$('dial'),c=$('dc'),dpr=window.devicePixelRatio||1,
   if('ResizeObserver' in window)new ResizeObserver(drawDial).observe(el);drawDial()})();
 // ===== 0.4.15 LEVEL 8 演出: HALFWAY RING（128拍）＋ NEON HEART（128〜255拍）。演出のみ。#fxを共用（キャラの背後）=====
 const FX8_CX=352,FX8_CY=236,FX8_SLOTS=[[165,110],[150,250],[170,390],[540,110],[555,250],[535,390],[270,50],[430,50]];
-const FX8_RC=['255,80,150','255,50,90','255,130,170'],FX8_RD=[0,250,500];   // 輪は3重（時間差250ms・各1.5秒＝合計約2秒）
+const FX8_RL=2400;   // 光の輪は太めの1本。約2.4秒で一気に広がり、やわらかく消える
 let fx8Prev=0,fx8Ring=0,fx8H=null,fx8Next=0,fx8LastI=-1,fx8T=0,fx8Dirty=false;
 const fx8R=(a,b)=>a+Math.random()*(b-a),fx8I=(a,b)=>Math.floor(fx8R(a,b+1));
-function fx8Path(g,s){g.beginPath();g.moveTo(0,-.35*s);g.bezierCurveTo(-.25*s,-.95*s,-1.2*s,-.85*s,-1.05*s,-.15*s);g.bezierCurveTo(-.9*s,.35*s,-.35*s,.6*s,0,.95*s);g.bezierCurveTo(.35*s,.6*s,.9*s,.35*s,1.05*s,-.15*s);g.bezierCurveTo(1.2*s,-.85*s,.25*s,-.95*s,0,-.35*s);g.closePath()}
+const FX8_HP=(()=>{const p=new Path2D(),pts=[];   // 単位ハート（幅±1）。滑らかな曲線を起動時に1回だけ作る
+  for(let i=0;i<=64;i++){const t=i/64*6.2832;pts.push([16*Math.pow(Math.sin(t),3),-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))])}
+  let y0=1e9,y1=-1e9;pts.forEach(q=>{y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])});const cy=(y0+y1)/2;
+  pts.forEach((q,i)=>{const x=q[0]/16,y=(q[1]-cy)/16;i?p.lineTo(x,y):p.moveTo(x,y)});p.closePath();return p})();
 function fx8Tick(){
   const pn=performance.now(),dt=Math.max(0,Math.min(.1,(pn-fx8T)/1000));fx8T=pn;
   const on=S.mode==='stage'&&level===LV8&&S.run,st=on?streak:0;
@@ -708,22 +711,25 @@ function fx8Tick(){
       const n=fx8I(4,6),sl=FX8_SLOTS.slice().sort(()=>Math.random()-.5).slice(0,n);
       fx8H={i0:c.i,t0:pn,fade:0,hs:sl.map(q=>({x:q[0]+fx8R(-12,12),y:q[1]+fx8R(-12,12),s:fx8R(15,22),sc:.8,lv:0}))}}   // 先頭4個が拍担当、残りは飾り
   }
-  if(fx8Ring&&pn-fx8Ring>=2000)fx8Ring=0;
+  if(fx8Ring&&pn-fx8Ring>=FX8_RL)fx8Ring=0;
   if(fx8H&&fx8H.fade&&pn-fx8H.fade>=550){fx8H=null;fx8Next=streak+fx8I(16,40)}
   const h=fx8H;
   if(!fx8Ring&&!h&&!fx8Dirty)return;                                  // 演出が無い間は描画しない
   const g=fcx;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.shadowBlur=0;g.globalCompositeOperation='source-over';g.clearRect(0,0,FW,FH);
   g.globalCompositeOperation='lighter';
-  if(fx8Ring){const age=pn-fx8Ring;
-    for(let i=0;i<3;i++){const u=(age-FX8_RD[i])/1500;if(u<=0||u>=1)continue;
-      g.beginPath();g.arc(FX8_CX,FX8_CY,40+330*(1-Math.pow(1-u,2.2)),0,6.2832);
-      g.strokeStyle=`rgb(${FX8_RC[i]})`;g.shadowColor=`rgb(${FX8_RC[i]})`;g.shadowBlur=14;g.lineWidth=.8+2.4*(1-u);
-      g.globalAlpha=Math.pow(1-u,1.4)*(.85-.12*i);g.stroke()}}
+  if(fx8Ring){const u=(pn-fx8Ring)/FX8_RL,r=40+330*(1-Math.pow(1-u,2)),al=Math.min(1,u/.06)*Math.pow(1-u,1.2),th=1-.4*u;   // 最初に勢いよく広がり、終わりへ向けてゆるやかに
+    g.beginPath();g.arc(FX8_CX,FX8_CY,r,0,6.2832);g.shadowBlur=0;
+    g.strokeStyle='rgb(255,60,200)';g.globalAlpha=al*.2;g.lineWidth=36*th;g.stroke();                     // 外側のぼんやりした光
+    g.shadowColor='rgb(255,60,200)';g.shadowBlur=18;g.globalAlpha=al*.6;g.lineWidth=16*th;g.stroke();      // 太めの輪の本体（発光）
+    g.shadowBlur=0;g.strokeStyle='rgb(255,225,245)';g.lineWidth=1.3;                                      // 白い芯の細線を数本束ねる（写真の輪の質感）
+    for(let k=-2;k<=2;k++){if(!k)continue;g.beginPath();g.arc(FX8_CX,FX8_CY,r+k*3.2*th,0,6.2832);g.globalAlpha=al*(k%2?.95:.7);g.stroke()}}
   if(h){const a=Math.min(1,(pn-h.t0)/250)*(h.fade?Math.max(0,1-(pn-h.fade)/550):1),act=h.fade?-1:Math.min(3,c?Math.max(0,c.i-h.i0):0),e=1-Math.exp(-dt/.05);
     h.hs.forEach((o,k)=>{o.sc+=((k===act?1.45:.8)-o.sc)*e;o.lv+=((k===act?1:0)-o.lv)*e;   // 担当拍は1.45倍に拡大・発光を強める
-      g.setTransform(1,0,0,1,o.x,o.y);fx8Path(g,o.s*o.sc);
-      g.shadowBlur=0;g.globalAlpha=a*(.25+.1*o.lv);g.lineWidth=6;g.strokeStyle='rgb(255,40,110)';g.stroke();   // 外側のにじみ
-      g.shadowColor='rgb(255,60,130)';g.shadowBlur=8+16*o.lv;g.globalAlpha=a*(.4+.6*o.lv);g.lineWidth=2+1.4*o.lv;g.strokeStyle=o.lv>.5?'rgb(255,150,200)':'rgb(255,70,130)';g.stroke()})}
+      const z=o.s*o.sc,w=1/z;g.setTransform(z,0,0,z,o.x,o.y);g.lineJoin='round';
+      g.shadowBlur=0;g.strokeStyle='rgb(255,40,120)';g.lineWidth=6*w;g.globalAlpha=a*(.2+.1*o.lv);g.stroke(FX8_HP);   // にじみ
+      g.shadowColor='rgb(255,60,150)';g.shadowBlur=8+16*o.lv;g.strokeStyle='rgb(255,80,170)';g.lineWidth=(2+1.2*o.lv)*w;g.globalAlpha=a*(.45+.55*o.lv);g.stroke(FX8_HP);   // ネオン管の本線
+      g.shadowBlur=0;g.strokeStyle='rgb(255,225,240)';g.lineWidth=.9*w;g.globalAlpha=a*(.35+.5*o.lv);g.stroke(FX8_HP);   // 白い芯
+      if(o.lv>.15){g.setTransform(z*.45,0,0,z*.45,o.x,o.y);g.strokeStyle='rgb(255,150,200)';g.lineWidth=1.6*w/.45;g.globalAlpha=a*o.lv*.8;g.stroke(FX8_HP)}})}   // 担当拍は内側に小さなハートも灯る
   g.setTransform(1,0,0,1,0,0);g.shadowBlur=0;g.globalAlpha=1;g.globalCompositeOperation='source-over';
   fx8Dirty=!!(fx8Ring||fx8H)}
 // ===== 0.4.9 LEVEL 7 クリア後のご褒美画像 =====
