@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>RHYTHM GIRL 0.4.19</title>
+<title>RHYTHM GIRL 0.4.20</title>
 <style>
 :root{color-scheme:dark;--bg:#000;--pn:#1c1f23;--g:#39ff14;--tx:#e9f5e9;--mu:#8a948a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -42,7 +42,7 @@ select:disabled,button:disabled{opacity:.4}
 #msbtn::after{content:"";position:absolute;inset:-12px -8px}
 #msbtn.sel{color:var(--g);border-color:var(--g);background:rgba(57,255,20,.08)}
 /* 0.4.8 ±ms: キャラ表示エリア内・判定文字の直下（お腹付近）。背景パネルなし、判定文字より小さい控えめなグレー */
-#msc{position:absolute;left:0;right:0;top:calc(56% + 18px);text-align:center;font-size:13px;font-weight:600;line-height:1;letter-spacing:.04em;color:#9ba19d;text-shadow:0 1px 3px rgba(0,0,0,.85);font-variant-numeric:tabular-nums;pointer-events:none}
+#msc{position:absolute;left:0;right:0;top:calc(56% - 34px);text-align:center;font-size:13px;font-weight:600;line-height:1;letter-spacing:.04em;color:#9ba19d;text-shadow:0 1px 3px rgba(0,0,0,.85);font-variant-numeric:tabular-nums;pointer-events:none}
 #app.noms #msc{display:none}
 /* 0.4.8 LEVEL 6 ライト: キャラの背後に置く専用canvas */
 #fx{position:absolute;left:-60%;top:0;width:220%;height:100%;display:block;pointer-events:none}
@@ -625,8 +625,8 @@ function fx7Pat(k){ // [始点x,y, 終点x,y, 始角, 終角]。#fxキャンバ�
   if(k===3)return[fxR(554,634),-10,fxR(434,544),fxR(120,220),P-fxR(.3,.5),P-fxR(.9,1.2)]; // 右上→左下へ斜めに
   const y=fxR(180,400),dy=fxR(-60,60);                                                    // 画面端→中央へ
   return Math.random()<.5?[30,y,30+fxR(60,140),y+dy,fxR(-.4,-.15),fxR(.15,.4)]:[674,y,674-fxR(60,140),y+dy,P+fxR(.15,.4),P-fxR(.15,.4)]}
-function fx7Aim(pt,l){ // ±ms表示(#msc: wrapの56%+約24px)を狙うライト。戻り値=始点から狙いまでの距離（ビーム長の確保用）
-  const H=$('wrap').clientHeight||300;l.tx=(FX_X0+FX_XW/2)*FW;l.ty=(.56*H+24)*FH/H;l.ofs=fxR(.35,.7)*(Math.random()<.5?-1:1);
+function fx7Aim(pt,l){ // ±ms表示(#msc: wrapの56%-約27px。判定表示の上)を狙うライト。戻り値=始点から狙いまでの距離（ビーム長の確保用）
+  const H=$('wrap').clientHeight||300;l.tx=(FX_X0+FX_XW/2)*FW;l.ty=(.56*H-27)*FH/H;l.ofs=fxR(.35,.7)*(Math.random()<.5?-1:1);
   return Math.hypot(l.tx-(pt[0]+pt[2])/2,l.ty-(pt[1]+pt[3])/2)}
 function fx7Add(now,pt,p){const l=FX7_B.find(b=>!b.live);if(!l)return;
   l.live=true;l.t0=now+fxR(0,120);l.dur=fxR(2300,3800)*(1-.4*p);   // 後半ほど速く動く
