@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>RHYTHM GIRL 0.4.22</title>
+<title>RHYTHM GIRL 0.4.24</title>
 <style>
 :root{color-scheme:dark;--bg:#000;--pn:#1c1f23;--g:#39ff14;--tx:#e9f5e9;--mu:#8a948a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -42,10 +42,10 @@ select:disabled,button:disabled{opacity:.4}
 #msbtn::after{content:"";position:absolute;inset:-12px -8px}
 #msbtn.sel{color:var(--g);border-color:var(--g);background:rgba(57,255,20,.08)}
 /* 0.4.8 ±ms: キャラ表示エリア内・判定文字の直下（お腹付近）。背景パネルなし、判定文字より小さい控えめなグレー */
-#msc{position:absolute;left:0;right:0;top:calc(56% - 34px);text-align:center;font-size:13px;font-weight:600;line-height:1;letter-spacing:.04em;color:#f3f4f1;text-shadow:0 1px 2px rgba(0,0,0,.4);font-variant-numeric:tabular-nums;pointer-events:none}
+#msc{position:absolute;left:0;right:0;top:calc(56% - 34px);text-align:center;font-size:13px;font-weight:600;line-height:1;letter-spacing:.04em;color:#e4e6e2;text-shadow:0 1px 3px rgba(0,0,0,.65);font-variant-numeric:tabular-nums;pointer-events:none}
 #app.noms #msc{display:none}
 /* 0.4.8 LEVEL 6 ライト: キャラの背後に置く専用canvas */
-#fx{position:absolute;left:-60%;top:0;width:220%;height:100%;display:block;pointer-events:none}
+#fx,#fxf{position:absolute;left:-60%;top:0;width:220%;height:100%;display:block;pointer-events:none}   /* #fxf: キャラの手前(LEVEL 8のハート)。判定/±msの文字より後ろ */
 #cv{position:relative}
 #go{min-width:132px;height:54px;font-size:19px;font-weight:800;letter-spacing:.06em;background:var(--g);color:#0b1a07;border:none;border-radius:14px;box-shadow:0 0 16px rgba(57,255,20,.35)}
 #go.run{background:#ff5a5a;color:#fff;box-shadow:0 0 16px rgba(255,90,90,.35)}
@@ -102,7 +102,7 @@ select:disabled,button:disabled{opacity:.4}
 #dbg{font-size:12px;color:var(--mu);font-family:ui-monospace,monospace;min-height:32px}
 </style></head><body><div id="app" data-mode="stage">
 <header><h1>RHYTHM GIRL</h1><span class="bpmv">BPM <b id="bpmH">120</b></span></header>
-<div id="stage"><div id="wrap"><canvas id="fx" width="704" height="480"></canvas><canvas id="cv" width="640" height="960"></canvas><div id="judge"></div><div id="msc"></div>
+<div id="stage"><div id="wrap"><canvas id="fx" width="704" height="480"></canvas><canvas id="cv" width="640" height="960"></canvas><canvas id="fxf" width="704" height="480"></canvas><div id="judge"></div><div id="msc"></div>
 <div id="ov"><div id="ovt"></div><div id="ovs"></div><button id="next">次へ</button></div></div></div>
 <div id="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
 <div id="ctl">
@@ -688,7 +688,7 @@ function drawDial(){const el=$('dial'),c=$('dc'),dpr=window.devicePixelRatio||1,
   const up=()=>{on=false};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
   if('ResizeObserver' in window)new ResizeObserver(drawDial).observe(el);drawDial()})();
 // ===== 0.4.15 LEVEL 8 演出: HALFWAY RING（128拍）＋ NEON HEART（128〜255拍）。演出のみ。#fxを共用（キャラの背後）=====
-const FX8_CX=352,FX8_CY=236,FX8_SLOTS=[[165,110],[150,250],[170,390],[540,110],[555,250],[535,390],[270,50],[430,50]];
+const FX8_CX=352,FX8_CY=236,fcf=$('fxf').getContext('2d');   // ハートは手前のキャンバス(#fxf)、輪は背後(#fx)
 const FX8_RL=6000;   // 光の輪は太めの1本。6秒かけてゆっくり広がり、やわらかく消える
 let fx8Prev=0,fx8Ring=0,fx8H=null,fx8Next=0,fx8LastI=-1,fx8T=0,fx8Dirty=false;
 const fx8R=(a,b)=>a+Math.random()*(b-a),fx8I=(a,b)=>Math.floor(fx8R(a,b+1));
@@ -696,6 +696,11 @@ const FX8_HP=(()=>{const p=new Path2D(),pts=[];   // 単位ハート（幅±1）
   for(let i=0;i<=64;i++){const t=i/64*6.2832;pts.push([16*Math.pow(Math.sin(t),3),-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))])}
   let y0=1e9,y1=-1e9;pts.forEach(q=>{y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])});const cy=(y0+y1)/2;
   pts.forEach((q,i)=>{const x=q[0]/16,y=(q[1]-cy)/16;i?p.lineTo(x,y):p.moveTo(x,y)});p.closePath();return p})();
+function fx8Slots(){ // 女の子(x≈209〜495)の左右の外側に縦に並べた候補位置[左,右,左,右…]。見える範囲(#stage)に収まるよう端を調整
+  const f=$('fx').getBoundingClientRect(),s=$('stage').getBoundingClientRect(),sx=f.width?FW/f.width:1;
+  const visL=Math.max(0,(s.left-f.left)*sx),visR=Math.min(FW,(s.right-f.left)*sx),xl=Math.max(visL+34,147),xr=Math.min(visR-34,557),out=[];
+  for(const y of [60,150,240,330,420])out.push([xl,y],[xr,y]);
+  return out}
 function fx8Tick(){
   const pn=performance.now(),dt=Math.max(0,Math.min(.1,(pn-fx8T)/1000));fx8T=pn;
   const on=S.mode==='stage'&&level===LV8&&S.run,st=on?streak:0;
@@ -710,8 +715,9 @@ function fx8Tick(){
   if(st>=128&&st<256){
     if(!fx8Next)fx8Next=st+fx8I(16,40);                              // 16〜40拍のランダム間隔
     if(!fx8H&&st>=fx8Next&&nb&&c.b===0&&!c.count&&nt-c.t<.2){        // 小節の1拍目から開始
-      const n=fx8I(4,6),sl=FX8_SLOTS.slice().sort(()=>Math.random()-.5).slice(0,n);
-      fx8H={i0:c.i,t0:pn,fade:0,hs:sl.map(q=>({x:q[0]+fx8R(-12,12),y:q[1]+fx8R(-12,12),s:fx8R(15,22),sc:.8,lv:0}))}}   // 先頭4個が拍担当、残りは飾り
+      const n=fx8I(4,6),all=fx8Slots(),Ls=all.filter((q,i)=>i%2===0).sort(()=>Math.random()-.5),Rs=all.filter((q,i)=>i%2).sort(()=>Math.random()-.5),sl=[];
+      for(let k=0;k<n;k++)sl.push(k%2?Rs[k>>1]:Ls[k>>1]);sl.sort(()=>Math.random()-.5);   // 左右に交互に配置して女の子を囲む。拍の担当順はランダム
+      fx8H={i0:c.i,t0:pn,fade:0,hs:sl.map(q=>({x:q[0]+fx8R(-8,8),y:q[1]+fx8R(-14,14),s:fx8R(15,22),sc:.8,lv:0}))}}   // 先頭4個が拍担当、残りは飾り
   }
   if(fx8Ring&&pn-fx8Ring>=FX8_RL)fx8Ring=0;
   if(fx8H&&fx8H.fade&&pn-fx8H.fade>=550){fx8H=null;fx8Next=streak+fx8I(16,40)}
@@ -725,14 +731,16 @@ function fx8Tick(){
     g.shadowColor='rgb(255,60,200)';g.shadowBlur=18;g.globalAlpha=al*.6;g.lineWidth=16*th;g.stroke();      // 太めの輪の本体（発光）
     g.shadowBlur=0;g.strokeStyle='rgb(255,225,245)';g.lineWidth=1.3;                                      // 白い芯の細線を数本束ねる（写真の輪の質感）
     for(let k=-2;k<=2;k++){if(!k)continue;g.beginPath();g.arc(FX8_CX,FX8_CY,r+k*3.2*th,0,6.2832);g.globalAlpha=al*(k%2?.95:.7);g.stroke()}}
-  if(h){const a=Math.min(1,(pn-h.t0)/250)*(h.fade?Math.max(0,1-(pn-h.fade)/550):1),act=h.fade?-1:Math.min(3,c?Math.max(0,c.i-h.i0):0),e=1-Math.exp(-dt/.05);
+  g.setTransform(1,0,0,1,0,0);g.shadowBlur=0;g.globalAlpha=1;g.globalCompositeOperation='source-over';   // 背後(輪)ここまで
+  const f=fcf;f.setTransform(1,0,0,1,0,0);f.globalAlpha=1;f.shadowBlur=0;f.globalCompositeOperation='source-over';f.clearRect(0,0,FW,FH);
+  if(h){f.globalCompositeOperation='lighter';const a=Math.min(1,(pn-h.t0)/250)*(h.fade?Math.max(0,1-(pn-h.fade)/550):1),act=h.fade?-1:Math.min(3,c?Math.max(0,c.i-h.i0):0),e=1-Math.exp(-dt/.05);
     h.hs.forEach((o,k)=>{o.sc+=((k===act?1.45:.8)-o.sc)*e;o.lv+=((k===act?1:0)-o.lv)*e;   // 担当拍は1.45倍に拡大・発光を強める
-      const z=o.s*o.sc,w=1/z;g.setTransform(z,0,0,z,o.x,o.y);g.lineJoin='round';
-      g.shadowBlur=0;g.strokeStyle='rgb(255,40,120)';g.lineWidth=6*w;g.globalAlpha=a*(.2+.1*o.lv);g.stroke(FX8_HP);   // にじみ
-      g.shadowColor='rgb(255,60,150)';g.shadowBlur=8+16*o.lv;g.strokeStyle='rgb(255,80,170)';g.lineWidth=(2+1.2*o.lv)*w;g.globalAlpha=a*(.45+.55*o.lv);g.stroke(FX8_HP);   // ネオン管の本線
-      g.shadowBlur=0;g.strokeStyle='rgb(255,225,240)';g.lineWidth=.9*w;g.globalAlpha=a*(.35+.5*o.lv);g.stroke(FX8_HP);   // 白い芯
+      const z=o.s*o.sc,w=1/z;f.setTransform(z,0,0,z,o.x,o.y);f.lineJoin='round';
+      f.shadowBlur=0;f.strokeStyle='rgb(255,40,120)';f.lineWidth=6*w;f.globalAlpha=a*(.2+.1*o.lv);f.stroke(FX8_HP);   // にじみ
+      f.shadowColor='rgb(255,60,150)';f.shadowBlur=8+16*o.lv;f.strokeStyle='rgb(255,80,170)';f.lineWidth=(2+1.2*o.lv)*w;f.globalAlpha=a*(.45+.55*o.lv);f.stroke(FX8_HP);   // ネオン管の本線
+      f.shadowBlur=0;f.strokeStyle='rgb(255,225,240)';f.lineWidth=.9*w;f.globalAlpha=a*(.35+.5*o.lv);f.stroke(FX8_HP);   // 白い芯
     })}
-  g.setTransform(1,0,0,1,0,0);g.shadowBlur=0;g.globalAlpha=1;g.globalCompositeOperation='source-over';
+  f.setTransform(1,0,0,1,0,0);f.shadowBlur=0;f.globalAlpha=1;f.globalCompositeOperation='source-over';
   fx8Dirty=!!(fx8Ring||fx8H)}
 // ===== 0.4.22 TEMPOの拍子（4/4・3/4）。STAGE/FREEは常に4拍 =====
 function bpb(){return S.mode==='tempo'&&S.ts===3?3:4}
