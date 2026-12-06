@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>RHYTHM GIRL 0.4.17</title>
+<title>RHYTHM GIRL 0.4.19</title>
 <style>
 :root{color-scheme:dark;--bg:#000;--pn:#1c1f23;--g:#39ff14;--tx:#e9f5e9;--mu:#8a948a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -687,7 +687,7 @@ function drawDial(){const el=$('dial'),c=$('dc'),dpr=window.devicePixelRatio||1,
   if('ResizeObserver' in window)new ResizeObserver(drawDial).observe(el);drawDial()})();
 // ===== 0.4.15 LEVEL 8 演出: HALFWAY RING（128拍）＋ NEON HEART（128〜255拍）。演出のみ。#fxを共用（キャラの背後）=====
 const FX8_CX=352,FX8_CY=236,FX8_SLOTS=[[165,110],[150,250],[170,390],[540,110],[555,250],[535,390],[270,50],[430,50]];
-const FX8_RL=2400;   // 光の輪は太めの1本。約2.4秒で一気に広がり、やわらかく消える
+const FX8_RL=6000;   // 光の輪は太めの1本。6秒かけてゆっくり広がり、やわらかく消える
 let fx8Prev=0,fx8Ring=0,fx8H=null,fx8Next=0,fx8LastI=-1,fx8T=0,fx8Dirty=false;
 const fx8R=(a,b)=>a+Math.random()*(b-a),fx8I=(a,b)=>Math.floor(fx8R(a,b+1));
 const FX8_HP=(()=>{const p=new Path2D(),pts=[];   // 単位ハート（幅±1）。滑らかな曲線を起動時に1回だけ作る
@@ -729,7 +729,7 @@ function fx8Tick(){
       g.shadowBlur=0;g.strokeStyle='rgb(255,40,120)';g.lineWidth=6*w;g.globalAlpha=a*(.2+.1*o.lv);g.stroke(FX8_HP);   // にじみ
       g.shadowColor='rgb(255,60,150)';g.shadowBlur=8+16*o.lv;g.strokeStyle='rgb(255,80,170)';g.lineWidth=(2+1.2*o.lv)*w;g.globalAlpha=a*(.45+.55*o.lv);g.stroke(FX8_HP);   // ネオン管の本線
       g.shadowBlur=0;g.strokeStyle='rgb(255,225,240)';g.lineWidth=.9*w;g.globalAlpha=a*(.35+.5*o.lv);g.stroke(FX8_HP);   // 白い芯
-      if(o.lv>.15){g.setTransform(z*.45,0,0,z*.45,o.x,o.y);g.strokeStyle='rgb(255,150,200)';g.lineWidth=1.6*w/.45;g.globalAlpha=a*o.lv*.8;g.stroke(FX8_HP)}})}   // 担当拍は内側に小さなハートも灯る
+    })}
   g.setTransform(1,0,0,1,0,0);g.shadowBlur=0;g.globalAlpha=1;g.globalCompositeOperation='source-over';
   fx8Dirty=!!(fx8Ring||fx8H)}
 // ===== 0.4.9 LEVEL 7 クリア後のご褒美画像 =====
